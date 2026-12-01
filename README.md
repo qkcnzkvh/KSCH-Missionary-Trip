@@ -1,6 +1,8 @@
 # 교회 선교팀 통합 관리 웹 서비스
 
-설계는 [DESIGN.md](DESIGN.md) 참고. 현재 진행: **5단계 완료 (교육 사진)**
+설계는 [DESIGN.md](DESIGN.md) 참고. 현재 상태: **Render(무료) 배포 완료**
+
+전체 구조와 진행 내용을 그림으로 보기: [프로젝트 개요 (HTML)](https://htmlpreview.github.io/?https://github.com/qkcnzkvh/KSCH-Missionary-Trip/blob/main/docs/overview.html) · 배포 방법: [DEPLOY.md](DEPLOY.md)
 
 ## 실행 방법 (Docker 필요)
 
@@ -15,12 +17,12 @@ docker compose up --build
 
 (호스트 포트 8001 사용: 8000은 다른 프로그램과 충돌할 수 있어 변경. 컨테이너 내부 포트는 8000)
 
-종료: `docker compose down` (업로드한 사진·PDF까지 삭제: `docker compose down -v`)
+종료: `docker compose down`
 
 ## 데이터베이스 (Firebase Firestore)
 
 데이터는 **Firestore** 에 저장합니다. 화면은 DB에 직접 접근하지 않고, 모든 읽기·쓰기와 권한 검사는 FastAPI 서버가 합니다.
-사진·PDF 파일은 서버 볼륨(`uploads_data`)에 저장합니다.
+사진·PDF 파일도 Firestore 에 저장합니다. (무료 호스팅은 재시작하면 디스크가 비워지기 때문입니다. 사진은 한 장 900KB 이하로 자동 압축, PDF 는 5MB 이하)
 
 - **로컬 개발(기본):** `docker compose up` 이 Firestore 에뮬레이터를 함께 켭니다. 프로젝트 ID 는 `ksch-dev`.
   에뮬레이터는 **재시작하면 데이터가 비워지고** 데모 데이터가 다시 만들어집니다. (테스트는 별도 프로젝트 `ksch-test` 를 써서 개발 데이터를 건드리지 않습니다)
@@ -44,9 +46,10 @@ docker compose up --build
 | 계정 | 전화번호 | 비밀번호 |
 |---|---|---|
 | 관리자 | `.env` 의 `ADMIN_PHONE` | `.env` 의 `ADMIN_PASSWORD` |
-| 데모 팀원 | `.env` 의 `DEMO_PHONE` (기본 010-1234-5678) | `.env` 의 `DEMO_PASSWORD` (기본 1234, 숫자 4자리) |
-| 데모 관리자 | `.env` 의 `DEMO_ADMIN_PHONE` (기본 010-1234-0000) | `.env` 의 `DEMO_ADMIN_PASSWORD` (기본 4321, 숫자 4자리) |
+| 데모 팀원 | `.env` 의 `DEMO_PHONE` | `.env` 의 `DEMO_PASSWORD` (숫자 4자리) |
+| 데모 관리자 | `.env` 의 `DEMO_ADMIN_PHONE` | `.env` 의 `DEMO_ADMIN_PASSWORD` (숫자 4자리) |
 
+- 전화번호·비밀번호 값은 `.env.example` 의 예시를 참고해 직접 정하세요. 예시 값을 운영에 그대로 쓰지 마세요.
 - 서버 시작 시 계정이 없으면 자동 생성됩니다.
 - 로그인 화면의 **"팀원 데모로 체험하기" / "관리자 데모로 체험하기"** 버튼으로 한 번에 로그인할 수 있습니다.
 - 데모 계정과 샘플 공지·모임·출석 기록은 `DEMO_PHONE` / `DEMO_PASSWORD` 가 설정된 경우에만 만들어집니다.

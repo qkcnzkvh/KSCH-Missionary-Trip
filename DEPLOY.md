@@ -19,7 +19,7 @@
 ## 2. 환경변수 (Environment)
 | 이름 | 값 |
 |---|---|
-| `FIREBASE_PROJECT_ID` | `kschmt-553f1` |
+| `FIREBASE_PROJECT_ID` | 내 Firebase 프로젝트 ID (콘솔 > 프로젝트 설정) |
 | `GOOGLE_APPLICATION_CREDENTIALS` | `/etc/secrets/firebase-key.json` |
 | `JWT_SECRET` | 긴 랜덤 문자열 (로컬 `.env` 와 같은 값 써도 됨) |
 | `GEMINI_API_KEY` | Gemini 키 |
