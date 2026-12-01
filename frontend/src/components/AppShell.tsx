@@ -13,12 +13,14 @@ import { isMaster, isStaff } from "@/lib/roles";
 
 // 하단 탭의 첫 화면에는 뒤로 가기가 없고, 그 밖의 모든 화면에는 상단 왼쪽에 뒤로 가기를 보여줍니다.
 // (홈 화면에 추가한 앱 모드에서는 브라우저 뒤로 가기 버튼이 없기 때문입니다)
-const TAB_ROOTS = ["/", "/notices", "/education", "/assistant", "/me"];
+const TAB_ROOTS = ["/", "/notices", "/education", "/ministries", "/me"];
 // 이전 화면 기록이 없을 때(바로 열었을 때) 돌아갈 곳
 function fallbackBack(pathname: string): string {
   if (pathname === "/absences/new") return "/absences";
   if (pathname.startsWith("/admin/education")) return "/education";
   if (pathname.startsWith("/admin/notices")) return "/notices";
+  if (pathname.startsWith("/admin/ministries")) return "/ministries";
+  if (pathname.startsWith("/ministries")) return "/ministries";
   if (pathname.startsWith("/admin")) return "/me";
   if (pathname.startsWith("/absences") || pathname.startsWith("/attendance-book")) return "/me";
   return "/";
@@ -83,7 +85,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   };
   const adminItems = ADMIN_NAV_ITEMS.filter((i) => !i.masterOnly || isMaster(user));
   const sideItems = [...NAV_ITEMS, ...(isStaff(user) ? adminItems : []), PROFILE_ITEM];
-  // 모바일 하단 탭: 내 정보 · 공지 · 홈 · 교육 · 도우미 (PC 사이드바는 기존 순서 유지)
+  // 모바일 하단 탭: 내 정보 · 공지 · 홈 · 교육 · 사역 (PC 사이드바는 기존 순서 유지)
   const byHref = (h: string) => NAV_ITEMS.find((i) => i.href === h)!;
   const tabItems = [PROFILE_ITEM, byHref("/notices"), byHref("/"), ...NAV_ITEMS.filter((i) => i.href !== "/" && i.href !== "/notices")];
 

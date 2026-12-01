@@ -90,12 +90,6 @@ export const PlayIcon = ({ className }: P) => (
     <path d="M10 9.5v5l4.5-2.5L10 9.5z" />
   </svg>
 );
-export const SparkIcon = ({ className }: P) => (
-  <svg {...base} className={className}>
-    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" />
-    <path d="M19 16v4M17 18h4" />
-  </svg>
-);
 export const UserIcon = ({ className }: P) => (
   <svg {...base} className={className}>
     <circle cx="12" cy="8" r="4" />
@@ -112,5 +106,10 @@ export const UsersIcon = ({ className }: P) => (
 export const ChevronRightIcon = ({ className }: P) => (
   <svg {...base} className={className}>
     <path d="M9 6l6 6-6 6" />
+  </svg>
+);
+export const HeartIcon = ({ className }: P) => (
+  <svg {...base} className={className}>
+    <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
   </svg>
 );

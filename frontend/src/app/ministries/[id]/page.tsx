@@ -1,0 +1,85 @@
+"use client";
+
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Button, Card, LoadingText, Message } from "@/components/ui";
+import { api, del } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { usePageTitle } from "@/lib/hooks";
+import type { MinistryDetail } from "@/lib/ministries";
+import { isStaff } from "@/lib/roles";
+
+export default function MinistryDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { user } = useAuth();
+  const [item, setItem] = useState<MinistryDetail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  usePageTitle(item?.title ?? "사역");
+
+  useEffect(() => {
+    api<MinistryDetail>(`/ministries/${id}`)
+      .then(setItem)
+      .catch((e) => setError(e.message));
+  }, [id]);
+
+  async function remove() {
+    if (!confirm("이 사역을 삭제할까요? 되돌릴 수 없습니다.")) return;
+    try {
+      await del(`/ministries/${id}`);
+      router.replace("/ministries");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "삭제하지 못했습니다.");
+    }
+  }
+
+  if (!item) {
+    return error ? (
+      <div className="pt-4">
+        <Message tone="error">{error}</Message>
+        <Link href="/ministries" className="mt-4 inline-flex min-h-11 items-center text-sm font-bold text-brand">
+          ← 사역 목록으로
+        </Link>
+      </div>
+    ) : (
+      <LoadingText />
+    );
+  }
+
+  return (
+    <div>
+      <h1 className="pt-2 text-[24px] font-bold leading-snug break-words">{item.title}</h1>
+      <p className="mt-2 text-base text-taupe break-words">{item.summary}</p>
+
+      <Card className="mt-5">
+        {item.description ? (
+          <p className="max-w-[65ch] whitespace-pre-wrap break-words text-base leading-relaxed">{item.description}</p>
+        ) : (
+          <p className="text-sm text-taupe">아직 상세 설명이 없습니다.</p>
+        )}
+      </Card>
+
+      {error && (
+        <div className="mt-4">
+          <Message tone="error">{error}</Message>
+        </div>
+      )}
+
+      {isStaff(user) && (
+        <div className="mt-6 flex gap-3">
+          <Link href={`/admin/ministries/${item.id}/edit`} className="flex-1">
+            <Button type="button" variant="ghost">
+              수정
+            </Button>
+          </Link>
+          <div className="flex-1">
+            <Button type="button" variant="danger" onClick={remove}>
+              삭제
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

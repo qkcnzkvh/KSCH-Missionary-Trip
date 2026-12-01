@@ -2,10 +2,10 @@ import type { ComponentType } from "react";
 import {
   CheckIcon,
   DocIcon,
+  HeartIcon,
   HomeIcon,
   MegaphoneIcon,
   PhotoIcon,
-  SparkIcon,
   UsersIcon,
   UserIcon,
 } from "@/components/Icons";
@@ -22,7 +22,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "홈", icon: HomeIcon },
   { href: "/notices", label: "공지", icon: MegaphoneIcon },
   { href: "/education", label: "교육", icon: PhotoIcon },
-  { href: "/assistant", label: "도우미", icon: SparkIcon },
+  { href: "/ministries", label: "사역", icon: HeartIcon },
 ];
 
 // 모바일 하단 탭바에는 5개까지만, 내 정보는 상단 프로필 버튼으로 이동
@@ -33,7 +33,6 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
   { href: "/admin/members", label: "회원 관리", icon: UsersIcon, masterOnly: true },
   { href: "/admin/attendance", label: "출석 현황", icon: CheckIcon },
   { href: "/admin/absences", label: "불참 확인", icon: DocIcon },
-  { href: "/admin/assistant", label: "AI 교육자료", icon: SparkIcon },
 ];
 
 // 로그인 없이 접근 가능한 경로

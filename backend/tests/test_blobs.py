@@ -4,7 +4,7 @@ import os
 
 from PIL import Image
 
-from app.services import blobs, documents
+from app.services import blobs
 from app.services import photos as photo_service
 
 
@@ -23,9 +23,7 @@ def test_large_noisy_photo_is_shrunk_below_limit():
     assert len(img.data) <= photo_service.MAX_STORED_BYTES and max(img.width, img.height) <= photo_service.MAX_SIDE
 
 
-def test_multi_chunk_pdf_roundtrip():
-    raw = b"%PDF-1.4\n" + os.urandom(blobs.CHUNK + 500) + b"\n%%EOF"
-    name = documents.save_pdf(raw)
-    assert documents.read_pdf(name) == raw
-    documents.delete_pdf(name)
-    assert not documents.pdf_exists(name)
+def test_empty_blob_roundtrip():
+    blobs.save("e" * 32 + ".bin", b"", "application/octet-stream")
+    assert blobs.read("e" * 32 + ".bin") == b""
+    blobs.delete("e" * 32 + ".bin")

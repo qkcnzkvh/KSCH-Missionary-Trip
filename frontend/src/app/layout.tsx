@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   title: "선교팀 관리",
   other: { google: "notranslate" },
   // 홈 화면에 추가하면 앱처럼 전체 화면으로 열립니다. (iOS)
-  appleWebApp: { capable: true, title: "선교팀", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "열방을향해", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 export const viewport: Viewport = {

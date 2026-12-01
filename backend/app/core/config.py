@@ -13,11 +13,6 @@ class Settings(BaseSettings):
     jwt_secret: str = "change-me"
     openai_api_key: str = ""
 
-    # AI 도우미 (Google Gemini). 키는 서버에서만 사용하며 브라우저로 보내지 않습니다.
-    gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.5-flash"
-    gemini_timeout_seconds: float = 30.0
-
     # 모임 날짜 계산(오늘/예정/지난 모임)에 쓰는 시간대
     timezone: str = "Asia/Seoul"
 

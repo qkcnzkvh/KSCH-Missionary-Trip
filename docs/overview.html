@@ -50,12 +50,12 @@ footer{margin-top:48px;color:var(--mute);font-size:14px}
 <body>
 <main>
   <h1>선교팀 통합 관리 서비스</h1>
-  <p class="lead">교회 선교팀의 공지·모임·출석·교육 자료를 한 곳에서 관리하고, AI 도우미가 팀 자료를 바탕으로 답해 주는 모바일 중심 웹 서비스입니다.</p>
+  <p class="lead">교회 선교팀의 공지·모임·출석·교육 자료·사역을 한 곳에서 관리하는 모바일 중심 웹 서비스입니다.</p>
 
   <h2>1. 서비스 구조</h2>
   <p class="lead">사용자는 한 주소로만 접속하고, 모든 권한 검사는 서버가 합니다.</p>
   <div class="card" style="margin-top:14px">
-  <svg viewBox="0 0 900 400" role="img" aria-label="서비스 구조 다이어그램: 브라우저에서 Render 서버를 거쳐 Firestore와 Gemini로 연결">
+  <svg viewBox="0 0 900 400" role="img" aria-label="서비스 구조 다이어그램: 브라우저에서 Render 서버를 거쳐 Firestore로 연결">
     <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>
 
     <rect class="box s" x="20" y="150" width="170" height="90" rx="14"/>
@@ -77,18 +77,12 @@ footer{margin-top:48px;color:var(--mute);font-size:14px}
 
     <rect class="box b" x="710" y="40" width="170" height="100" rx="14"/>
     <text x="795" y="80" text-anchor="middle" font-size="17" font-weight="700">Firestore (DB)</text>
-    <text class="sub" x="795" y="104" text-anchor="middle">데이터 · 사진 · PDF</text>
+    <text class="sub" x="795" y="104" text-anchor="middle">데이터 · 사진</text>
     <text class="sub" x="795" y="122" text-anchor="middle">Firebase 무료(Spark)</text>
-
-    <rect class="box b" x="710" y="240" width="170" height="100" rx="14"/>
-    <text x="795" y="280" text-anchor="middle" font-size="17" font-weight="700">Gemini API</text>
-    <text class="sub" x="795" y="304" text-anchor="middle">AI 도우미 답변</text>
-    <text class="sub" x="795" y="322" text-anchor="middle">키는 서버에서만 사용</text>
 
     <path class="arrow" d="M190 195H268"/>
     <path class="arrow" d="M630 130H708"/>
-    <path class="arrow" d="M630 270H708"/>
-
+    
     <rect class="box s" x="270" y="350" width="170" height="40" rx="10"/>
     <text x="355" y="376" text-anchor="middle" font-size="15" font-weight="700">GitHub 저장소</text>
     <path class="arrow" d="M440 370H500"/>
@@ -103,7 +97,7 @@ footer{margin-top:48px;color:var(--mute);font-size:14px}
     <div class="card"><span class="tag">모임</span><h3>홈 = 다음 모임 + 달력</h3><p>날짜를 누르면 그날 모임만 보입니다. 관리자는 모임을 추가·수정합니다.</p></div>
     <div class="card"><span class="tag">출석</span><h3>출석부 · 불참 사유</h3><p>모임별·날짜별 출석부. 불참 사유를 내면 결석으로 처리됩니다.</p></div>
     <div class="card"><span class="tag">교육</span><h3>교육 사진 자료</h3><p>사진을 넘겨 보고 확인 완료를 누릅니다. 업로드 시 자동 압축·위치정보 제거.</p></div>
-    <div class="card"><span class="tag">AI</span><h3>AI 도우미</h3><p>DB와 업로드한 PDF를 근거로 스트리밍 답변. 자주 하는 질문도 추천합니다.</p></div>
+    <div class="card"><span class="tag">사역</span><h3>사역 소개</h3><p>사역을 카드로 보고, 눌러서 자세한 설명을 봅니다. 관리자가 등록·수정합니다.</p></div>
   </div>
 
   <h2>3. 권한 3단계</h2>
@@ -118,7 +112,7 @@ footer{margin-top:48px;color:var(--mute);font-size:14px}
 
   <h2>4. 보안 설계</h2>
   <div class="grid">
-    <div class="card"><span class="tag warn">전화번호 보호</span><h3>AI는 번호를 모릅니다</h3><p>AI 도구는 번호를 돌려주지 않고, 번호를 묻는 질문은 AI에 보내기 전에 서버가 차단합니다.</p></div>
+    <div class="card"><span class="tag warn">전화번호 보호</span><h3>중간 관리자도 볼 수 없음</h3><p>전화번호 등 개인정보는 마스터에게만 보입니다. 서버가 모든 화면과 API에서 걸러 냅니다.</p></div>
     <div class="card"><span class="tag warn">서버 중심 권한</span><h3>브라우저는 DB에 직접 접근 못 함</h3><p>Firestore 보안 규칙이 외부 접근을 전부 막고, 서비스 계정을 가진 서버만 읽고 씁니다.</p></div>
     <div class="card"><span class="tag warn">파일 검증</span><h3>업로드를 믿지 않습니다</h3><p>사진은 열어서 다시 저장(EXIF 제거), PDF는 내용으로 확인, 파일 이름은 서버가 새로 만듭니다.</p></div>
     <div class="card"><span class="tag warn">비밀값 관리</span><h3>키는 저장소에 없습니다</h3><p>서비스 계정 키·API 키·JWT 비밀은 환경변수로만 두고 GitHub에는 올리지 않습니다.</p></div>
@@ -127,10 +121,10 @@ footer{margin-top:48px;color:var(--mute);font-size:14px}
   <h2>5. 진행 과정</h2>
   <ul class="tl">
     <li><b>기본 서비스 구축</b><span>로그인·공지·모임·출석·불참 사유·교육 사진, 모바일 중심 화면</span></li>
-    <li><b>AI 도우미 추가</b><span>Gemini 연동, DB 도구 호출, PDF 자료 질의, 스트리밍 답변, 전화번호 차단</span></li>
+    <li><b>AI 도우미 추가 후 제거</b><span>Gemini 기반 도우미를 만들었다가 제거하고, 그 자리에 사역 화면을 넣었습니다</span></li>
     <li><b>권한 3단계 · 화면 정리</b><span>마스터/중간 관리자/일반, 홈과 모임 화면 통합, 출석부·날짜 이동</span></li>
     <li><b>DB를 Firestore로 이전</b><span>PostgreSQL에서 Firebase Firestore로 변경, 테스트 77개 통과</span></li>
-    <li><b>무료 배포 준비</b><span>사진·PDF를 Firestore에 저장, 읽기 캐시, 한 컨테이너 Dockerfile</span></li>
+    <li><b>무료 배포 준비</b><span>사진을 Firestore에 저장, 읽기 캐시, 한 컨테이너 Dockerfile</span></li>
     <li><b>Render 배포 완료</b><span>GitHub 연결, 환경변수, 상태 확인과 로그인 확인</span></li>
   </ul>
 
@@ -146,8 +140,7 @@ footer{margin-top:48px;color:var(--mute);font-size:14px}
     <tr><th>항목</th><th>한도·특징</th><th>대응</th></tr>
     <tr><td>Firestore 읽기</td><td>하루 5만 건, 넘으면 그날 멈춤</td><td>팀원 정보 캐시, 사진 브라우저 캐시</td></tr>
     <tr><td>Render 무료 서버</td><td>15분 요청 없으면 잠듦, 깨어나는 데 30~60초</td><td>UptimeRobot으로 5분마다 상태 확인 호출</td></tr>
-    <tr><td>사진·PDF 크기</td><td>사진 900KB, PDF 5MB 이하로 저장</td><td>사진은 자동 압축</td></tr>
-    <tr><td>Gemini 무료 한도</td><td>모델별 하루 요청 수 제한</td><td>한도 초과 시 안내 문구 표시, 필요 시 유료 전환</td></tr>
+    <tr><td>사진 크기</td><td>사진 900KB 이하로 저장</td><td>사진은 자동 압축</td></tr>
   </table>
 
   <footer>배포 방법은 <a href="https://github.com/qkcnzkvh/KSCH-Missionary-Trip/blob/main/DEPLOY.md">DEPLOY.md</a>, 설계는 <a href="https://github.com/qkcnzkvh/KSCH-Missionary-Trip/blob/main/DESIGN.md">DESIGN.md</a> 를 참고하세요.</footer>

@@ -1,6 +1,6 @@
 # Render 무료 서버로 배포하기
 
-구성: 브라우저 → Render(한 컨테이너: Next.js + FastAPI) → Firebase Firestore (DB, 사진·PDF 포함)
+구성: 브라우저 → Render(한 컨테이너: Next.js + FastAPI) → Firebase Firestore (DB, 사진 포함)
 
 ## 준비물
 - GitHub 저장소 (이 프로젝트가 올라가 있음)
@@ -22,8 +22,6 @@
 | `FIREBASE_PROJECT_ID` | 내 Firebase 프로젝트 ID (콘솔 > 프로젝트 설정) |
 | `GOOGLE_APPLICATION_CREDENTIALS` | `/etc/secrets/firebase-key.json` |
 | `JWT_SECRET` | 긴 랜덤 문자열 (로컬 `.env` 와 같은 값 써도 됨) |
-| `GEMINI_API_KEY` | Gemini 키 |
-| `GEMINI_MODEL` | `gemini-3.5-flash` |
 | `ADMIN_PHONE` / `ADMIN_PASSWORD` / `ADMIN_NAME` | 마스터 계정 (비밀번호 4자리 숫자) |
 | `TIMEZONE` | `Asia/Seoul` |
 
@@ -53,5 +51,7 @@ UptimeRobot(무료)에서 **HTTP monitor** 를 만들어 `.../api/v1/health` 를
 
 ## 6. Firebase 무료(Spark) 한도
 읽기 하루 5만 · 쓰기 하루 2만 · 저장 1GiB. 넘으면 그날은 DB 가 멈춥니다.
-- 사진은 한 장 900KB 이하로 자동 압축되어 저장되고, PDF 는 5MB 이하만 올릴 수 있습니다.
+- 사진은 한 장 900KB 이하로 자동 압축되어 저장됩니다.
 - 팀원 정보는 서버 메모리에 30초 캐시해 읽기를 줄입니다.
+
+> 예전에 Render 에 넣어 둔 `GEMINI_API_KEY`, `GEMINI_MODEL` 은 더 이상 쓰이지 않으니 Environment 에서 지워도 됩니다.

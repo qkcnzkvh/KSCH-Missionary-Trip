@@ -17,7 +17,6 @@ from fastapi.testclient import TestClient
 from app.core.config import settings
 from app.db import store
 from app.main import app
-from app.services import documents as doc_service
 from app.services import photos as photo_service
 
 API = "/api/v1"
@@ -41,8 +40,6 @@ def _clear_emulator() -> None:
 
 def _delete_files() -> None:
     photo_service.delete_files([p.file_name for p in store.education_photos.where()])
-    for d in store.assistant_documents.where():
-        doc_service.delete_pdf(d.file_name)
 
 
 @pytest.fixture(scope="session", autouse=True)
