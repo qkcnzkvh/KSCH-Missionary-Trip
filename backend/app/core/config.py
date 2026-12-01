@@ -21,9 +21,6 @@ class Settings(BaseSettings):
     # 모임 날짜 계산(오늘/예정/지난 모임)에 쓰는 시간대
     timezone: str = "Asia/Seoul"
 
-    # 업로드한 교육 사진을 저장하는 폴더 (Docker 에서는 볼륨으로 연결)
-    upload_dir: str = "./uploads"
-
     # 인증
     access_token_days: int = 7
     cookie_secure: bool = False  # HTTPS 배포 시 true 로 설정

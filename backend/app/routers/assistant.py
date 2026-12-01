@@ -144,7 +144,7 @@ async def upload_document(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "자료 이름은 1자 이상 100자 이하로 입력해 주세요.")
     raw = await file.read(documents.MAX_PDF_BYTES + 1)
     if len(raw) > documents.MAX_PDF_BYTES:
-        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "PDF는 15MB 이하만 올릴 수 있습니다.")
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "PDF는 5MB 이하만 올릴 수 있습니다.")
     if not documents.is_pdf(raw):  # 확장자·Content-Type 은 믿지 않고 내용으로 확인
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "올바른 PDF 파일이 아닙니다.")
     if store.assistant_documents.first(("title", "==", title)):

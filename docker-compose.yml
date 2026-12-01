@@ -10,12 +10,10 @@ services:
     build: ./backend
     env_file: .env
     environment:
-      UPLOAD_DIR: /data/uploads
       FIRESTORE_EMULATOR_HOST: firestore:8080
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-ksch-dev}
     volumes:
       - ./backend:/app
-      - uploads_data:/data/uploads
     ports:
       - "8001:8000"
     depends_on:
@@ -34,6 +32,3 @@ services:
       - "3000:3000"
     depends_on:
       - backend
-
-volumes:
-  uploads_data:

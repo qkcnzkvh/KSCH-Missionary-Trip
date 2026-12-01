@@ -1,0 +1,8 @@
+.git
+.env
+secrets
+**/node_modules
+**/.next
+**/__pycache__
+**/.venv
+backend/tests

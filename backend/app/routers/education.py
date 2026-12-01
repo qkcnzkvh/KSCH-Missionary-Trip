@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 
 from app.core.deps import can_view_phone, get_current_user, require_staff
 from app.db import store
@@ -90,7 +90,7 @@ async def _process_uploads(files: list[UploadFile]) -> list[photo_service.Proces
 
 
 def _store_photos(post, images: list[photo_service.ProcessedImage]) -> list[str]:
-    """파일을 디스크에 쓰고 사진 정보를 추가합니다. 저장한 파일명 목록을 돌려줍니다(실패 시 정리용)."""
+    """파일을 저장하고 사진 정보를 추가합니다. 저장한 파일명 목록을 돌려줍니다(실패 시 정리용)."""
     start = max((ph.sort_order for ph in _photos(post.id)), default=-1) + 1
     names: list[str] = []
     try:
@@ -137,13 +137,13 @@ def get_photo(photo_id: int, user: User = Depends(get_current_user)):
     if ph is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "사진을 찾을 수 없습니다.")
     try:
-        path = photo_service.file_path(ph.file_name)
+        data = photo_service.read_file(ph.file_name)
     except ValueError:
+        data = None
+    if data is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "사진을 찾을 수 없습니다.")
-    if not path.exists():
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "사진 파일이 없습니다.")
-    return FileResponse(
-        path,
+    return Response(
+        data,
         media_type=ph.content_type,
         headers={"Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff"},
     )

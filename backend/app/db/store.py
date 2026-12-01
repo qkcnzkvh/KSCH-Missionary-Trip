@@ -204,3 +204,5 @@ education_photos = Store("education_photos")  # 사진 정보(파일 자체는 �
 education_checks = Store("education_checks")  # 키: "자료ID_회원ID"
 assistant_documents = Store("assistant_documents")
 assistant_question_logs = Store("assistant_question_logs")
+file_blobs = Store("file_blobs")  # 사진·PDF 정보 (파일 이름 → 크기·종류·조각 수)
+file_chunks = Store("file_chunks")  # 사진·PDF 내용 조각 (문서 하나 1MiB 제한 때문에 나눠 저장)

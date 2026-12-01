@@ -39,10 +39,9 @@ def test_upload_validation_and_delete(admin):
     assert _upload(admin, title).status_code == 409  # 같은 이름 중복
 
     file_name = store.assistant_documents.get(doc["id"]).file_name
-    path = documents.pdf_path(file_name)
-    assert path.exists() and path.read_bytes() == MIN_PDF
+    assert documents.pdf_exists(file_name) and documents.read_pdf(file_name) == MIN_PDF
 
     assert any(d["id"] == doc["id"] for d in admin.get(URL).json())
     assert admin.delete(f"{URL}/{doc['id']}").status_code == 204
-    assert not Path(path).exists()  # 삭제하면 디스크 파일도 지움
+    assert not documents.pdf_exists(file_name)  # 삭제하면 저장된 파일도 지움
     assert admin.delete(f"{URL}/{doc['id']}").status_code == 404

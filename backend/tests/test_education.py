@@ -169,12 +169,12 @@ def test_delete_post_removes_files_from_disk(admin, make_member):
     from app.db import store
 
     names = [ph.file_name for ph in store.education_photos.where(("post_id", "==", post["id"]))]
-    assert len(names) == 2 and all(photo_service.file_path(n).exists() for n in names)
+    assert len(names) == 2 and all(photo_service.file_exists(n) for n in names)
 
     m = make_member()
     m.put(f"{API}/education/{post['id']}/check")
     assert admin.delete(f"{API}/education/{post['id']}").status_code == 204
-    assert not any(photo_service.file_path(n).exists() for n in names)  # 파일도 삭제
+    assert not any(photo_service.file_exists(n) for n in names)  # 저장된 파일도 삭제
     assert admin.get(f"{API}/education/{post['id']}").status_code == 404
     assert m.get(f"{API}/education/photos/{post['photos'][0]['id']}").status_code == 404
     assert admin.delete(f"{API}/education/{post['id']}").status_code == 404
@@ -183,7 +183,7 @@ def test_delete_post_removes_files_from_disk(admin, make_member):
 def test_file_names_cannot_escape_upload_dir():
     for bad in ["../etc/passwd", "a/b.png", "x.png", "G" * 32 + ".png", "0" * 32 + ".exe"]:
         try:
-            photo_service.file_path(bad)
+            photo_service.read_file(bad)
             raise AssertionError(f"accepted: {bad}")
         except ValueError:
             pass

@@ -2,13 +2,11 @@
 import base64
 import re
 import uuid
-from pathlib import Path
 
-from app.core.config import settings
 from app.db import store
-from app.services import gemini
+from app.services import blobs, gemini
 
-MAX_PDF_BYTES = 15 * 1024 * 1024  # 파일 하나
+MAX_PDF_BYTES = 5 * 1024 * 1024  # 파일 하나 (DB 읽기 횟수를 아끼려고 5MB)
 MAX_TOTAL_BYTES = 18 * 1024 * 1024  # 한 번의 질문에 함께 보내는 PDF 총량 (Gemini 요청 한도 대비)
 _NAME_RE = re.compile(r"^[0-9a-f]{32}\.pdf$")
 
@@ -32,28 +30,30 @@ def is_pdf(raw: bytes) -> bool:
     return raw[:5] == b"%PDF-" and b"%%EOF" in raw[-2048:]
 
 
-def docs_dir() -> Path:
-    p = Path(settings.upload_dir) / "docs"
-    p.mkdir(parents=True, exist_ok=True)
-    return p
-
-
 def save_pdf(raw: bytes) -> str:
     name = f"{uuid.uuid4().hex}.pdf"
-    (docs_dir() / name).write_bytes(raw)
+    blobs.save(name, raw, "application/pdf")
     return name
 
 
-def pdf_path(name: str) -> Path:
+def check_name(name: str) -> str:
     if not _NAME_RE.match(name):
         raise ValueError("invalid file name")
-    return docs_dir() / name
+    return name
+
+
+def read_pdf(name: str) -> bytes | None:
+    return blobs.read(check_name(name))
+
+
+def pdf_exists(name: str) -> bool:
+    return blobs.exists(check_name(name))
 
 
 def delete_pdf(name: str) -> None:
     try:
-        pdf_path(name).unlink(missing_ok=True)
-    except (ValueError, OSError):
+        blobs.delete(check_name(name))
+    except ValueError:
         pass
 
 
@@ -69,8 +69,10 @@ def ask_documents(question: str) -> dict:
         if total + d.size_bytes > MAX_TOTAL_BYTES:
             continue
         try:
-            raw = pdf_path(d.file_name).read_bytes()
-        except (OSError, ValueError):
+            raw = read_pdf(d.file_name)
+        except ValueError:
+            continue
+        if raw is None:
             continue
         total += len(raw)
         parts.append({"text": f"[교육자료: {d.title}]"})

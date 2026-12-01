@@ -50,7 +50,7 @@ def _cleanup():
     assert settings.firebase_project_id == "ksch-test"
     _clear_emulator()
     yield
-    _delete_files()  # 테스트가 서버 폴더에 남긴 사진·PDF 정리
+    _delete_files()  # 사진·PDF 는 DB 에 있어 에뮬레이터 정리로 함께 지워짐
     _clear_emulator()
 
 
