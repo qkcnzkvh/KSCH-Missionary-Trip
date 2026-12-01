@@ -4,7 +4,8 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-Role = Literal["member", "manager", "admin"]
+Role = Literal["member", "manager", "admin", "owner"]
+AssignableRole = Literal["member", "manager", "admin"]  # 웹에서 지정할 수 있는 등급 (owner 는 서버 설정으로만)
 Status = Literal["pending", "active", "disabled"]
 
 
@@ -63,5 +64,5 @@ class PasswordChange(BaseModel):
 
 
 class AdminUserUpdate(BaseModel):
-    role: Role | None = None
+    role: AssignableRole | None = None
     status: Status | None = None

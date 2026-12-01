@@ -139,5 +139,5 @@ def test_session_endpoint_returns_null_when_logged_out(admin):
     r = new_client().get(f"{API}/auth/session")
     assert r.status_code == 200 and r.json() is None  # 비로그인은 오류 없이 null
     r = admin.get(f"{API}/auth/session")
-    assert r.status_code == 200 and r.json()["role"] == "admin"
+    assert r.status_code == 200 and r.json()["role"] == "owner"
     assert new_client().get(f"{API}/auth/me").status_code == 401  # 보호된 API 는 그대로 401

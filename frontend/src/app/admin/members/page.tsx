@@ -101,7 +101,7 @@ export default function AdminMembersPage() {
                 </div>
               )}
 
-              {!isMe && !u.unclaimed && (
+              {!isMe && !u.unclaimed && u.role !== "owner" && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {u.status !== "active" && (
                     <ActionButton primary onClick={() => update(u.id, { status: "active" })}>

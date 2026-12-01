@@ -60,7 +60,12 @@ def ensure_admin() -> User | None:
     phone = _phone(settings.admin_phone)
     if phone is None:
         return None
-    return _create(phone, settings.admin_password, settings.admin_name, "admin", "첫 관리자")
+    user = _create(phone, settings.admin_password, settings.admin_name, "owner", "첫 관리자")
+    if user is not None and user.role != "owner":  # 예전에 마스터로 만들어진 계정을 최상위 관리자(owner)로 올림
+        user.role = "owner"
+        user_repo.save(user)
+        log.info("첫 관리자 계정을 관리자(owner) 등급으로 올렸습니다: %s", phone)
+    return user
 
 
 def ensure_demo_admin() -> None:

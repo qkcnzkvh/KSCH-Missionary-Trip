@@ -111,11 +111,11 @@ def test_roster_and_summary_include_placeholders(admin):
     assert a in [r["name"] for r in book["rows"]]
 
 
-def test_master_admin_is_hidden_from_book_summary_and_meeting_book(admin):
+def test_owner_is_hidden_from_book_summary_and_meeting_book(admin):
     a, b, c, data = _data("마스터숨김")
     import_attendance(data, _admin_id(admin))
     me = admin.get(f"{API}/auth/me").json()
-    assert me["role"] == "admin"
+    assert me["role"] == "owner"
     book = admin.get(f"{API}/attendance/book").json()
     assert me["name"] not in [r["name"] for r in book["rows"]] and a in [r["name"] for r in book["rows"]]
     summary = admin.get(f"{API}/admin/attendance/summary").json()
@@ -123,3 +123,15 @@ def test_master_admin_is_hidden_from_book_summary_and_meeting_book(admin):
     mid = book["meetings"][-1]["id"]
     day = admin.get(f"{API}/attendance/meeting/{mid}").json()
     assert all(r["user_id"] != me["id"] for r in day["rows"])
+
+
+def test_owner_cannot_be_changed_or_assigned_on_the_web_and_master_is_visible(admin, make_member):
+    m = make_member()
+    assert admin.patch(f"{API}/admin/users/{m.user_id}", json={"role": "owner"}).status_code == 422  # 웹에서 owner 지정 불가
+    assert admin.patch(f"{API}/admin/users/{m.user_id}", json={"role": "admin"}).status_code == 200
+    book = admin.get(f"{API}/attendance/book")
+    # 마스터는 출석부에 보이고(명단에 포함), owner 만 빠진다
+    me = admin.get(f"{API}/auth/me").json()
+    if book.json()["meetings"]:
+        names = [r["user_id"] for r in book.json()["rows"]]
+        assert m.user_id in names and me["id"] not in names

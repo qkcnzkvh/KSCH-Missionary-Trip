@@ -206,8 +206,8 @@ def _cell(rec, submitted: str | None) -> tuple[str | None, str | None]:
 
 
 def _book_members() -> list:
-    """출석부·출석 현황에 나오는 팀원. 마스터(admin) 계정은 명단에서 뺍니다."""
-    return [u for u in user_repo.active_members() if u.role != "admin"]
+    """출석부·출석 현황에 나오는 팀원. 관리자(owner) 계정은 명단에서 뺍니다."""
+    return [u for u in user_repo.active_members() if u.role != "owner"]
 
 
 @attendance_router.get("/book", response_model=AttendanceBook)
