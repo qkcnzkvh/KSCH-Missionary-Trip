@@ -11,8 +11,18 @@ import { ADMIN_NAV_ITEMS, NAV_ITEMS, PROFILE_ITEM, PUBLIC_PATHS } from "@/lib/na
 import { NOTICES_CHANGED } from "@/lib/notices";
 import { isMaster, isStaff } from "@/lib/roles";
 
-// 뒤로 가기 화살표가 필요한 화면 -> 돌아갈 곳
-const BACK_ROUTES: Record<string, string> = { "/absences/new": "/absences" };
+// 하단 탭의 첫 화면에는 뒤로 가기가 없고, 그 밖의 모든 화면에는 상단 왼쪽에 뒤로 가기를 보여줍니다.
+// (홈 화면에 추가한 앱 모드에서는 브라우저 뒤로 가기 버튼이 없기 때문입니다)
+const TAB_ROOTS = ["/", "/notices", "/education", "/assistant", "/me"];
+// 이전 화면 기록이 없을 때(바로 열었을 때) 돌아갈 곳
+function fallbackBack(pathname: string): string {
+  if (pathname === "/absences/new") return "/absences";
+  if (pathname.startsWith("/admin/education")) return "/education";
+  if (pathname.startsWith("/admin/notices")) return "/notices";
+  if (pathname.startsWith("/admin")) return "/me";
+  if (pathname.startsWith("/absences") || pathname.startsWith("/attendance-book")) return "/me";
+  return "/";
+}
 
 // 모바일 우선: 상단 바 + 하단 탭바 / md 이상(PC): 사이드바 + 중앙 컨텐츠
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -66,7 +76,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   // 상단 바 왼쪽에 뒤로 가기 화살표를 보여줄 화면 (알림 버튼과 같은 줄)
-  const backHref = BACK_ROUTES[pathname] ?? null;
+  const showBack = !TAB_ROOTS.includes(pathname);
+  const goBack = () => {
+    if (window.history.length > 1) router.back();
+    else router.push(fallbackBack(pathname));
+  };
   const adminItems = ADMIN_NAV_ITEMS.filter((i) => !i.masterOnly || isMaster(user));
   const sideItems = [...NAV_ITEMS, ...(isStaff(user) ? adminItems : []), PROFILE_ITEM];
   // 모바일 하단 탭: 내 정보 · 공지 · 홈 · 교육 · 도우미 (PC 사이드바는 기존 순서 유지)
@@ -106,14 +120,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div className="mx-auto w-full max-w-md md:max-w-2xl md:flex-1 md:py-6">
         {/* 모바일 상단 바 */}
         <header className="flex items-center justify-between px-5 pb-2 pt-4 md:hidden">
-          {backHref ? (
-            <Link
-              href={backHref}
+          {showBack ? (
+            <button
+              type="button"
+              onClick={goBack}
               aria-label="뒤로 가기"
               className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-card"
             >
               <ChevronRightIcon className="h-5 w-5 rotate-180 text-brand" />
-            </Link>
+            </button>
           ) : (
             <div className="h-11 w-11" aria-hidden="true" />
           )}

@@ -19,6 +19,7 @@ RUN pip install --no-cache-dir -r backend/requirements.txt
 COPY backend/ ./backend/
 COPY --from=web /web/.next/standalone ./web
 COPY --from=web /web/.next/static ./web/.next/static
+COPY --from=web /web/public ./web/public
 COPY start.sh ./
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 COOKIE_SECURE=true
 CMD ["sh", "start.sh"]
