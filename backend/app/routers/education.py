@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, s
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 
+from app.core.clock import today
 from app.core.deps import can_view_phone, get_current_user, require_staff
 from app.db import store
 from app.db import users as user_repo
@@ -164,14 +165,17 @@ def check_post(post_id: int, user: User = Depends(get_current_user)):
 
 @router.post("", response_model=EducationDetail, status_code=status.HTTP_201_CREATED)
 async def create_post(
-    title: str = Form(...),
+    title: str = Form(""),  # 사진만 올려도 되도록 선택 항목 (비우면 날짜로 자동 생성)
     description: str = Form(""),
     files: list[UploadFile] = File(...),
     admin: User = Depends(require_staff),
 ):
     title, description = title.strip(), description.strip()
-    if not 1 <= len(title) <= 100:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "제목은 1자 이상 100자 이하로 입력해 주세요.")
+    if not title:
+        t = today()
+        title = f"교육 자료 {t.month}월 {t.day}일"
+    if len(title) > 100:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "제목은 100자 이하로 입력해 주세요.")
     if len(description) > 2000:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "설명은 2000자 이하로 입력해 주세요.")
     images = await _process_uploads(files)
