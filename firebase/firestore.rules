@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// 이 앱은 브라우저가 Firestore 에 직접 접근하지 않습니다. 모든 읽기·쓰기는 FastAPI 서버가
+// 서비스 계정(관리자 권한)으로 수행하고, 로그인·권한 검사도 서버가 합니다.
+// 따라서 클라이언트(웹/앱)의 직접 접근은 전부 막아 둡니다. (서비스 계정은 이 규칙의 영향을 받지 않음)
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

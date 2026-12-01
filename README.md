@@ -1,0 +1,83 @@
+# 교회 선교팀 통합 관리 웹 서비스
+
+설계는 [DESIGN.md](DESIGN.md) 참고. 현재 진행: **5단계 완료 (교육 사진)**
+
+## 실행 방법 (Docker 필요)
+
+```bash
+cp .env.example .env      # 최초 1회 (JWT_SECRET, ADMIN_PASSWORD 는 꼭 바꾸세요)
+docker compose up --build
+```
+
+- 프론트엔드: http://localhost:3000
+- 백엔드 API 문서: http://localhost:8001/docs
+- 상태 확인: http://localhost:8001/api/v1/health
+
+(호스트 포트 8001 사용: 8000은 다른 프로그램과 충돌할 수 있어 변경. 컨테이너 내부 포트는 8000)
+
+종료: `docker compose down` (업로드한 사진·PDF까지 삭제: `docker compose down -v`)
+
+## 데이터베이스 (Firebase Firestore)
+
+데이터는 **Firestore** 에 저장합니다. 화면은 DB에 직접 접근하지 않고, 모든 읽기·쓰기와 권한 검사는 FastAPI 서버가 합니다.
+사진·PDF 파일은 서버 볼륨(`uploads_data`)에 저장합니다.
+
+- **로컬 개발(기본):** `docker compose up` 이 Firestore 에뮬레이터를 함께 켭니다. 프로젝트 ID 는 `ksch-dev`.
+  에뮬레이터는 **재시작하면 데이터가 비워지고** 데모 데이터가 다시 만들어집니다. (테스트는 별도 프로젝트 `ksch-test` 를 써서 개발 데이터를 건드리지 않습니다)
+- **실제 Firebase 에 연결:**
+  1. Firebase 콘솔에서 프로젝트를 만들고 Firestore 를 **프로덕션 모드**로 활성화합니다.
+  2. 프로젝트 설정 → 서비스 계정 → "새 비공개 키 생성" 으로 받은 JSON 을 `secrets/firebase-key.json` 에 둡니다. (git 에 올리지 마세요. 채팅·메일에 붙여넣지 마세요)
+  3. `.env` 에 `FIREBASE_PROJECT_ID=<프로젝트 ID>` 를 넣고 실행합니다.
+     ```bash
+     docker compose -f docker-compose.yml -f docker-compose.firebase.yml up -d --force-recreate backend
+     ```
+  4. 보안 규칙(클라이언트 직접 접근 전체 차단)과 색인을 배포합니다. (Firebase CLI 필요)
+     ```bash
+     cd firebase && firebase deploy --only firestore --project <프로젝트 ID>
+     ```
+- 무료 요금제(Spark)는 하루 읽기 5만 건 제한이 있습니다. 출석부·출석 현황처럼 여러 문서를 읽는 화면이 많으면 Blaze 요금제가 필요할 수 있습니다.
+
+## 계정
+
+로그인은 **전화번호 + 비밀번호**입니다.
+
+| 계정 | 전화번호 | 비밀번호 |
+|---|---|---|
+| 관리자 | `.env` 의 `ADMIN_PHONE` | `.env` 의 `ADMIN_PASSWORD` |
+| 데모 팀원 | `.env` 의 `DEMO_PHONE` (기본 010-1234-5678) | `.env` 의 `DEMO_PASSWORD` (기본 1234, 숫자 4자리) |
+| 데모 관리자 | `.env` 의 `DEMO_ADMIN_PHONE` (기본 010-1234-0000) | `.env` 의 `DEMO_ADMIN_PASSWORD` (기본 4321, 숫자 4자리) |
+
+- 서버 시작 시 계정이 없으면 자동 생성됩니다.
+- 로그인 화면의 **"팀원 데모로 체험하기" / "관리자 데모로 체험하기"** 버튼으로 한 번에 로그인할 수 있습니다.
+- 데모 계정과 샘플 공지·모임·출석 기록은 `DEMO_PHONE` / `DEMO_PASSWORD` 가 설정된 경우에만 만들어집니다.
+  **실제 운영 환경에서는 `DEMO_*` 값을 모두 비워 두세요.** (비우면 데모 버튼도 사라집니다)
+  특히 관리자 데모 계정은 모든 관리 기능을 쓸 수 있고 로그인 화면에 안내되므로 운영에서 켜 두면 위험합니다.
+- `.env` 를 바꾼 뒤에는 `docker compose up -d --force-recreate backend` 로 컨테이너를 다시 만들어야 반영됩니다.
+- 새로 가입한 팀원은 관리자가 `/admin/members` 에서 승인해야 로그인할 수 있습니다.
+
+## 디자인 기준
+
+[frontend-craft](https://github.com/nattergabriel/frontend-craft) 의 점검 기준을 따릅니다.
+터치 영역 44px 이상, 글자 14px 이상(입력창 16px), 본문 대비 4.5:1 이상, 키보드 포커스 표시,
+상태는 색과 글자를 함께 사용. 공통 컴포넌트는 `frontend/src/components/ui.tsx` 에서 관리합니다.
+
+## 교육 사진 저장
+
+업로드한 사진은 Docker 볼륨 `uploads_data`(컨테이너 `/data/uploads`)에 저장되며 `docker compose down -v` 로 볼륨을 지우면 함께 삭제됩니다.
+업로드 시 JPEG/PNG/WebP 만 허용하고, 사진 한 장 10MB·한 자료 10장까지, 위치정보(EXIF)는 제거하며 긴 변 2000px 로 줄여 저장합니다.
+
+## 테스트
+
+```bash
+docker compose exec backend pytest -q
+```
+
+## 구조
+
+```
+backend/   FastAPI (app/core 설정·보안, app/db Firestore 저장소, app/schemas, app/routers 기능별 API, app/services, tests)
+frontend/  Next.js (src/app 페이지, src/components, src/lib)
+docker-compose.yml  firestore(에뮬레이터) / backend / frontend
+firebase/            Firestore 보안 규칙·색인 (실제 Firebase 배포용)
+docker-compose.firebase.yml  실제 Firebase 에 연결할 때 쓰는 설정
+```

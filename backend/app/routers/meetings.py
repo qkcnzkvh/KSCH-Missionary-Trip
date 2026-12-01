@@ -1,0 +1,297 @@
+import datetime as dt
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+
+from app.core.clock import today
+from app.core.deps import can_view_phone, get_current_user, require_staff
+from app.db import store
+from app.db import users as user_repo
+from app.db.users import User
+from app.schemas.meeting import (
+    AttendanceBook,
+    AttendanceBulkIn,
+    AttendanceSummary,
+    BookCell,
+    BookMeeting,
+    BookRow,
+    MeetingBook,
+    MeetingBookRow,
+    MeetingCreate,
+    MeetingOut,
+    MeetingUpdate,
+    Roster,
+    RosterEntry,
+    SummaryMember,
+)
+
+# 조회: 로그인한 모든 사용자 / 모임 관리·출석 체크: 관리자
+router = APIRouter(prefix="/meetings", tags=["meetings"])
+attendance_router = APIRouter(prefix="/attendance", tags=["attendance"])
+admin_router = APIRouter(prefix="/admin/attendance", tags=["admin"], dependencies=[Depends(require_staff)])
+
+
+def _order(m) -> tuple:
+    return (m.date, m.start_time, m.id)
+
+
+def _out(m, my_status: str | None) -> MeetingOut:
+    return MeetingOut(
+        id=m.id,
+        title=m.title,
+        date=m.date,
+        start_time=m.start_time,
+        location=m.location,
+        description=m.description,
+        my_status=my_status,
+    )
+
+
+def _my_statuses(user: User, meetings: list) -> dict[int, str]:
+    got = store.attendances.get_many([f"{m.id}_{user.id}" for m in meetings])
+    return {a.meeting_id: a.status for a in got.values()}
+
+
+def _get(meeting_id: int):
+    m = store.meetings.get(meeting_id)
+    if m is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "모임을 찾을 수 없습니다.")
+    return m
+
+
+def _get_out(user: User, meeting_id: int) -> MeetingOut:
+    m = _get(meeting_id)
+    return _out(m, _my_statuses(user, [m]).get(m.id))
+
+
+@router.get("", response_model=list[MeetingOut])
+def list_meetings(
+    scope: Literal["upcoming", "past", "all"] = "all",
+    limit: int = Query(100, ge=1, le=200),
+    user: User = Depends(get_current_user),
+):
+    t = today()
+    if scope == "upcoming":  # 가까운 순
+        found = store.meetings.where(("date", ">=", t), order="date", limit=limit)
+        found.sort(key=_order)
+    else:  # 최근 순
+        conds = [("date", "<", t)] if scope == "past" else []
+        found = store.meetings.where(*conds, order="date", desc=True, limit=limit)
+        found.sort(key=_order, reverse=True)
+    mine = _my_statuses(user, found)
+    return [_out(m, mine.get(m.id)) for m in found]
+
+
+@router.get("/{meeting_id}", response_model=MeetingOut)
+def get_meeting(meeting_id: int, user: User = Depends(get_current_user)):
+    return _get_out(user, meeting_id)
+
+
+@router.post("", response_model=MeetingOut, status_code=status.HTTP_201_CREATED)
+def create_meeting(data: MeetingCreate, admin: User = Depends(require_staff)):
+    m = store.meetings.add(
+        title=data.title,
+        date=data.date,
+        start_time=data.start_time,
+        location=data.location or None,
+        description=data.description or None,
+        created_by=admin.id,
+        created_at=store.now(),
+    )
+    return _out(m, None)
+
+
+@router.patch("/{meeting_id}", response_model=MeetingOut)
+def update_meeting(meeting_id: int, data: MeetingUpdate, admin: User = Depends(require_staff)):
+    m = _get(meeting_id)
+    sent = data.model_fields_set
+    for field in ("title", "date", "start_time"):  # 필수 항목은 null 로 지울 수 없음
+        if field in sent and getattr(data, field) is not None:
+            setattr(m, field, getattr(data, field))
+    for field in ("location", "description"):  # 선택 항목은 빈 값으로 지울 수 있음
+        if field in sent:
+            setattr(m, field, getattr(data, field) or None)
+    store.meetings.save(m)
+    return _get_out(admin, meeting_id)
+
+
+@router.delete("/{meeting_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_meeting(meeting_id: int, admin: User = Depends(require_staff)):
+    _get(meeting_id)
+    store.meetings.delete(meeting_id)
+    store.attendances.delete_where(("meeting_id", "==", meeting_id))  # 출석 기록도 함께 삭제
+    for a in store.absences.where(("meeting_id", "==", meeting_id)):  # 불참 내역은 남기고 모임 연결만 해제
+        store.absences.update(a.id, meeting_id=None)
+
+
+def _roster(admin: User, meeting_id: int) -> Roster:
+    meeting = _get_out(admin, meeting_id)
+    records = {a.user_id: a for a in store.attendances.where(("meeting_id", "==", meeting_id))}
+    entries = [
+        RosterEntry(
+            user_id=u.id,
+            name=u.name,
+            phone=u.phone if can_view_phone(admin) else None,
+            role=u.role,
+            status=records[u.id].status if u.id in records else None,
+            note=records[u.id].note if u.id in records else None,
+        )
+        for u in user_repo.active_members()
+    ]
+    return Roster(meeting=meeting, entries=entries)
+
+
+@router.get("/{meeting_id}/attendance", response_model=Roster)
+def get_roster(meeting_id: int, admin: User = Depends(require_staff)):
+    """출석 체크 화면용: 활성 회원 전체와 이 모임의 출석 상태."""
+    return _roster(admin, meeting_id)
+
+
+@router.put("/{meeting_id}/attendance", response_model=Roster)
+def save_attendance(meeting_id: int, data: AttendanceBulkIn, admin: User = Depends(require_staff)):
+    """출석 일괄 저장. status 가 null 이면 기록을 지웁니다. 여러 번 저장해도 안전합니다."""
+    _get(meeting_id)
+
+    ids = [r.user_id for r in data.records]
+    if len(set(ids)) != len(ids):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "같은 회원이 중복되어 있습니다.")
+    found = store.users.get_many(ids)
+    if any(i not in found or found[i].status != "active" for i in ids):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "활성 상태가 아니거나 존재하지 않는 회원이 포함되어 있습니다.")
+
+    for r in data.records:
+        key = f"{meeting_id}_{r.user_id}"
+        if r.status is None:
+            store.attendances.delete(key)
+            continue
+        store.attendances.put(
+            key,
+            meeting_id=meeting_id,
+            user_id=r.user_id,
+            status=r.status,
+            note=(r.note or None),
+            checked_by=admin.id,
+            checked_at=store.now(),
+        )
+    return _roster(admin, meeting_id)
+
+
+BOOK_MEETINGS = 8  # 출석부에 보여줄 최근 모임 수
+
+
+def _submitted_reasons(dates: list[dt.date]) -> dict[tuple[int, dt.date], str]:
+    """불참 사유를 제출한 (회원, 날짜) -> 사유."""
+    if not dates:
+        return {}
+    out = {}
+    for i in range(0, len(dates), 30):  # Firestore 'in' 조건은 한 번에 30개까지
+        for a in store.absences.where(("absence_date", "in", dates[i : i + 30])):
+            out[(a.user_id, a.absence_date)] = a.reason
+    return out
+
+
+def _records(meeting_ids: list[int]) -> dict[tuple[int, int], object]:
+    out = {}
+    for i in range(0, len(meeting_ids), 30):
+        for a in store.attendances.where(("meeting_id", "in", meeting_ids[i : i + 30])):
+            out[(a.meeting_id, a.user_id)] = a
+    return out
+
+
+def _cell(rec, submitted: str | None) -> tuple[str | None, str | None]:
+    """출석 체크 기록이 우선이고, 기록이 없을 때 불참 사유가 제출돼 있으면 결석으로 처리합니다."""
+    reasons = [r for r in ((rec.note if rec else None), submitted) if r]
+    status_ = rec.status if rec else ("absent" if submitted else None)
+    return status_, " / ".join(dict.fromkeys(reasons)) or None
+
+
+@attendance_router.get("/book", response_model=AttendanceBook)
+def attendance_book(user: User = Depends(get_current_user)):
+    """출석부: 최근 열린 모임(왼쪽이 오래된 모임) × 활성 팀원. 사유는 로그인한 모두에게 보입니다.
+    전화번호 등 개인정보는 포함하지 않습니다."""
+    recent = store.meetings.where(("date", "<=", today()), order="date", desc=True, limit=BOOK_MEETINGS)
+    meetings = sorted(recent, key=lambda m: (m.date, m.id))
+    if not meetings:
+        return AttendanceBook(meetings=[], rows=[])
+
+    records = _records([m.id for m in meetings])
+    absences = _submitted_reasons(list({m.date for m in meetings}))
+    rows = []
+    for u in user_repo.active_members():
+        cells = []
+        for m in meetings:
+            status_, reason = _cell(records.get((m.id, u.id)), absences.get((u.id, m.date)))
+            cells.append(BookCell(status=status_, reason=reason))
+        rows.append(BookRow(user_id=u.id, name=u.name, cells=cells))
+    return AttendanceBook(meetings=[BookMeeting(id=m.id, title=m.title, date=m.date) for m in meetings], rows=rows)
+
+
+def _neighbors(m):
+    """날짜순으로 바로 앞·뒤 모임."""
+    same = sorted(store.meetings.where(("date", "==", m.date)), key=lambda x: x.id)
+    prev_same = [x for x in same if x.id < m.id]
+    next_same = [x for x in same if x.id > m.id]
+    prev_m = prev_same[-1] if prev_same else None
+    next_m = next_same[0] if next_same else None
+    if prev_m is None:
+        earlier = store.meetings.where(("date", "<", m.date), order="date", desc=True, limit=1)
+        if earlier:
+            group = store.meetings.where(("date", "==", earlier[0].date))
+            prev_m = max(group, key=lambda x: x.id)
+    if next_m is None:
+        later = store.meetings.where(("date", ">", m.date), order="date", limit=1)
+        if later:
+            group = store.meetings.where(("date", "==", later[0].date))
+            next_m = min(group, key=lambda x: x.id)
+    return prev_m, next_m
+
+
+def _book_meeting(m) -> BookMeeting | None:
+    return BookMeeting(id=m.id, title=m.title, date=m.date) if m else None
+
+
+@attendance_router.get("/meeting/{meeting_id}", response_model=MeetingBook)
+def meeting_book(meeting_id: int, user: User = Depends(get_current_user)):
+    """한 모임(날짜)의 출석부 명단. 로그인한 모두가 볼 수 있고 사유가 포함되며 전화번호는 없습니다."""
+    m = _get(meeting_id)
+    records = {a.user_id: a for a in store.attendances.where(("meeting_id", "==", m.id))}
+    absences = {a.user_id: a.reason for a in store.absences.where(("absence_date", "==", m.date))}
+    rows = []
+    for u in user_repo.active_members():
+        status_, reason = _cell(records.get(u.id), absences.get(u.id))
+        rows.append(MeetingBookRow(user_id=u.id, name=u.name, status=status_, reason=reason))
+    prev_m, next_m = _neighbors(m)
+    return MeetingBook(meeting=_book_meeting(m), rows=rows, prev=_book_meeting(prev_m), next=_book_meeting(next_m))
+
+
+@admin_router.get("/summary", response_model=AttendanceSummary)
+def attendance_summary(viewer: User = Depends(get_current_user)):
+    """회원별 출석·지각·결석 횟수 (오늘까지 열린 모임 기준)."""
+    t = today()
+    past = store.meetings.where(("date", "<=", t))
+    past_ids = {m.id for m in past}
+    counts: dict[int, dict[str, int]] = {}
+    recorded = set()
+    for a in store.attendances.where():
+        if a.meeting_id in past_ids:
+            counts.setdefault(a.user_id, {})[a.status] = counts.get(a.user_id, {}).get(a.status, 0) + 1
+            recorded.add((a.user_id, a.meeting_id))
+    # 출석 기록이 없는데 그 날짜에 불참 사유를 제출했다면 결석으로 집계
+    for a in store.absences.where(("absence_date", "<=", t)):
+        for m in past:
+            if m.date == a.absence_date and (a.user_id, m.id) not in recorded:
+                counts.setdefault(a.user_id, {})["absent"] = counts.get(a.user_id, {}).get("absent", 0) + 1
+    return AttendanceSummary(
+        total_meetings=len(past),
+        members=[
+            SummaryMember(
+                user_id=u.id,
+                name=u.name,
+                phone=u.phone if can_view_phone(viewer) else None,
+                present=counts.get(u.id, {}).get("present", 0),
+                late=counts.get(u.id, {}).get("late", 0),
+                absent=counts.get(u.id, {}).get("absent", 0),
+            )
+            for u in user_repo.active_members()
+        ],
+    )

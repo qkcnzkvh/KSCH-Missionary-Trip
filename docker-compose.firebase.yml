@@ -1,0 +1,13 @@
+# 실제 Firebase(Firestore)에 연결해서 실행할 때 사용합니다. (에뮬레이터 대신)
+#
+#   docker compose -f docker-compose.yml -f docker-compose.firebase.yml up -d --force-recreate backend
+#
+# 준비물: .env 의 FIREBASE_PROJECT_ID, 서비스 계정 키 파일 ./secrets/firebase-key.json (git 에 올리지 않음)
+services:
+  backend:
+    environment:
+      FIRESTORE_EMULATOR_HOST: ""   # 비우면 에뮬레이터가 아니라 실제 Firestore 로 접속
+      GOOGLE_APPLICATION_CREDENTIALS: /secrets/firebase-key.json
+    volumes:
+      - ./secrets/firebase-key.json:/secrets/firebase-key.json:ro
+    depends_on: !reset []

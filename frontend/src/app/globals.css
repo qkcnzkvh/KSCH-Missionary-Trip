@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-cream text-brand-deep antialiased;
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-tap-highlight-color: rgba(137, 92, 55, 0.12);
+}
+
+/* 더블탭 확대 방지 (핀치 확대는 허용) */
+a,
+button,
+input,
+textarea,
+label {
+  touch-action: manipulation;
+}
+
+/* 키보드로 이동할 때만 보이는 포커스 표시 (마우스·터치 클릭에는 나타나지 않음) */
+:focus-visible {
+  outline: 2px solid #694b2b;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* 모바일 하단 탭바가 iOS 홈 인디케이터와 겹치지 않도록 */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* 움직임을 줄이도록 설정한 사용자에게는 애니메이션을 끕니다 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

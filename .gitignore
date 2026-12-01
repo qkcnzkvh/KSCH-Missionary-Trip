@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+.next/
+backend/uploads/
+
+# Firebase 서비스 계정 키 등 비밀 파일
+secrets/
