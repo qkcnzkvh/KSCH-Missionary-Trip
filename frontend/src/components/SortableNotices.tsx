@@ -9,19 +9,22 @@ import {
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { GripIcon, PinIcon } from "@/components/Icons";
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
+import { GripIcon } from "@/components/Icons";
 import { Card } from "@/components/ui";
 import type { NoticeSummary } from "@/lib/notices";
 
-// 관리자 전용: 손잡이를 끌어서 공지 순서를 바꿉니다. 터치(휴대폰)·마우스·키보드(손잡이에 포커스 후 Space, 방향키)로 모두 가능합니다.
+// 관리자 전용: 목록에서 손잡이(≡)를 바로 끌어 순서를 바꿉니다. (별도 '순서 변경' 모드 없음)
+// 끄는 동안 항목이 따라다니거나 자리가 미리 바뀌는 미리보기는 보여주지 않고, 놓으면 그 자리로 이동합니다.
+// 끌고 있는 항목과 놓을 위치만 옅은 배경으로 표시합니다. 터치·마우스·키보드(손잡이에 포커스 후 Space, 방향키)로 모두 가능합니다.
 export default function SortableNotices({
   items,
   onReorder,
+  renderRow,
 }: {
   items: NoticeSummary[];
   onReorder: (next: NoticeSummary[]) => void;
+  renderRow: (n: NoticeSummary) => React.ReactNode;
 }) {
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -39,10 +42,11 @@ export default function SortableNotices({
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-      <SortableContext items={items.map((n) => n.id)} strategy={verticalListSortingStrategy}>
-        <Card className="mt-3 divide-y divide-sand/30 py-1">
+      {/* strategy 가 아무 이동도 만들지 않으므로 목록은 놓는 순간에만 바뀝니다 */}
+      <SortableContext items={items.map((n) => n.id)} strategy={() => null}>
+        <Card className="mt-5 divide-y divide-sand/30 py-1">
           {items.map((n) => (
-            <Row key={n.id} n={n} />
+            <Row key={n.id} n={n} renderRow={renderRow} />
           ))}
         </Card>
       </SortableContext>
@@ -50,13 +54,12 @@ export default function SortableNotices({
   );
 }
 
-function Row({ n }: { n: NoticeSummary }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: n.id });
+function Row({ n, renderRow }: { n: NoticeSummary; renderRow: (n: NoticeSummary) => React.ReactNode }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging, isOver } = useSortable({ id: n.id });
   return (
     <div
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`flex min-h-14 items-center gap-3 bg-white px-3 ${isDragging ? "relative z-10 rounded-2xl shadow-card" : ""}`}
+      className={`flex items-center gap-1 ${isDragging ? "bg-cream" : isOver ? "bg-cream/60" : ""}`}
     >
       <button
         type="button"
@@ -69,13 +72,7 @@ function Row({ n }: { n: NoticeSummary }) {
       >
         <GripIcon className="h-5 w-5" />
       </button>
-      <div className="min-w-0 flex-1 py-2">
-        <div className="flex items-center gap-1.5 text-base font-semibold">
-          {n.is_pinned && <PinIcon className="h-4 w-4 shrink-0 text-rose" />}
-          <span className="truncate">{n.title}</span>
-        </div>
-        {n.is_pinned && <div className="text-sm text-taupe">고정</div>}
-      </div>
+      <div className="min-w-0 flex-1">{renderRow(n)}</div>
     </div>
   );
 }

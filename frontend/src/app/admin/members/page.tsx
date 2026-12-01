@@ -3,10 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActionButton, Badge, Card, Chip, Message } from "@/components/ui";
 import { api, patch } from "@/lib/api";
-import { useAuth, type User } from "@/lib/auth";
+import { useAuth, type User as SessionUser } from "@/lib/auth";
 import { formatPhone } from "@/lib/format";
 import { usePageTitle, useQueryState } from "@/lib/hooks";
 import { ROLE_LABEL } from "@/lib/roles";
+
+// 회원 목록의 한 줄. 가입 전 명단(출석 기록만 있는 팀원)은 전화번호가 없습니다.
+type User = Omit<SessionUser, "phone"> & { phone: string | null; unclaimed?: boolean; linked_roster?: boolean };
 
 const FILTERS = [
   { key: "", label: "전체" },
@@ -81,7 +84,8 @@ export default function AdminMembersPage() {
                   <div className="truncate font-bold">
                     {u.name} {isMe && <span className="text-sm font-semibold text-taupe">(나)</span>}
                   </div>
-                  <div className="truncate text-sm text-taupe">{formatPhone(u.phone)}</div>
+                  <div className="truncate text-sm text-taupe">{u.phone ? formatPhone(u.phone) : "아직 가입 전 (명단만 등록)"}</div>
+                  {u.linked_roster && <div className="text-sm font-semibold text-brand">기존 출석 기록과 연결된 가입이에요</div>}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <Badge tone={STATUS_TONE[u.status]}>{STATUS_LABEL[u.status]}</Badge>
@@ -89,7 +93,15 @@ export default function AdminMembersPage() {
                 </div>
               </div>
 
-              {!isMe && (
+              {!isMe && u.unclaimed && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <ActionButton onClick={() => confirm(`${u.name}님을 명단에서 뺄까요? 출석 기록은 남지만 출석부에는 더 이상 나오지 않습니다.`) && update(u.id, { status: "disabled" })}>
+                    명단에서 빼기
+                  </ActionButton>
+                </div>
+              )}
+
+              {!isMe && !u.unclaimed && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {u.status !== "active" && (
                     <ActionButton primary onClick={() => update(u.id, { status: "active" })}>

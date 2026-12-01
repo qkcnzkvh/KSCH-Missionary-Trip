@@ -23,6 +23,9 @@ def update_user(user_id: int, data: AdminUserUpdate, admin: User = Depends(requi
     if target.id == admin.id:
         # 실수로 자신의 관리자 권한을 잃거나 잠기는 것을 방지
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "본인의 권한과 상태는 변경할 수 없습니다.")
+    if getattr(target, "unclaimed", False) and (data.role not in (None, "member") or data.status not in (None, "disabled")):
+        # 아직 가입하지 않은 명단 계정은 권한을 올리거나 활성화할 수 없고, 명단에서 빼는(비활성화) 것만 가능합니다.
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "아직 가입하지 않은 명단입니다. 가입한 뒤에 변경할 수 있습니다.")
     if data.role is not None:
         target.role = data.role
     if data.status is not None:

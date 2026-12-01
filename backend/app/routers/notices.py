@@ -144,7 +144,7 @@ def notice_reads(notice_id: int, viewer: User = Depends(get_current_user)):
             role=u.role,
             read_at=read_at.get(u.id),
         )
-        for u in user_repo.active_members()
+        for u in user_repo.active_members(include_unclaimed=False)
     ]
     members.sort(key=lambda m: (m.read_at is not None, m.name))
     return NoticeReads(total=len(members), read_count=sum(1 for m in members if m.read_at), members=members)

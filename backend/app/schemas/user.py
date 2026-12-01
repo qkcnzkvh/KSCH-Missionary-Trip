@@ -33,11 +33,13 @@ class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    phone: str
+    phone: str | None  # 아직 가입하지 않은 명단 계정은 전화번호가 없음
     name: str
     role: Role
     status: Status
     created_at: datetime
+    unclaimed: bool = False  # 명단·출석 기록만 있고 아직 가입하지 않음
+    linked_roster: bool = False  # 가입하면서 기존 명단(출석 기록)과 연결됨
 
 
 class SignupIn(BaseModel):

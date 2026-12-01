@@ -66,6 +66,7 @@ export default function LoginPage() {
           label="비밀번호"
           name="password"
           type="password"
+          inputMode="numeric"
           autoComplete="current-password"
           required
           value={password}

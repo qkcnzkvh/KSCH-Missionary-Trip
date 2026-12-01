@@ -121,7 +121,7 @@ function PasswordForm() {
   return (
     <Card>
       <form onSubmit={submit} className="space-y-4">
-        <Field label="현재 비밀번호" name="current-password" type="password" autoComplete="current-password" required value={cur} onChange={(e) => setCur(e.target.value)} />
+        <Field label="현재 비밀번호" name="current-password" type="password" inputMode="numeric" autoComplete="current-password" required value={cur} onChange={(e) => setCur(e.target.value)} />
         <Field label="새 비밀번호" name="new-password" type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} autoComplete="new-password" required value={next} onChange={(e) => setNext(e.target.value.replace(/\D/g, "").slice(0, 4))} hint="숫자 4자리" />
         {msg && <Message tone={msg.tone}>{msg.text}</Message>}
         <Button type="submit">변경</Button>

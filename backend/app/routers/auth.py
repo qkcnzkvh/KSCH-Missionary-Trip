@@ -21,13 +21,21 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 @router.post("/signup", status_code=status.HTTP_201_CREATED)
 def signup(data: SignupIn):
     """가입 신청. 계정은 pending 상태로 만들어지며 관리자 승인 후 로그인할 수 있습니다."""
-    created = user_repo.create_user(
-        phone=data.phone,
-        password_hash=hash_password(data.password),
-        name=data.name.strip(),
-        role="member",  # 가입으로는 항상 일반 팀원
-        status="pending",
-    )
+    name = data.name.strip()
+    pw_hash = hash_password(data.password)
+    # 같은 이름의 '명단만 있는' 팀원이 딱 한 명이면 새 계정을 만들지 않고 그 계정(출석 기록)에 연결합니다.
+    # 동명이인이 여러 명이면 잘못 연결하지 않도록 일반 가입으로 처리합니다.
+    candidates = user_repo.unclaimed_by_name(name)
+    if len(candidates) == 1:
+        created = user_repo.claim_placeholder(candidates[0], phone=data.phone, password_hash=pw_hash)
+    else:
+        created = user_repo.create_user(
+            phone=data.phone,
+            password_hash=pw_hash,
+            name=name,
+            role="member",  # 가입으로는 항상 일반 팀원
+            status="pending",
+        )
     if created is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "이미 가입된 전화번호입니다.")
     return {"message": "가입 신청이 완료되었습니다. 관리자 승인 후 로그인할 수 있습니다."}

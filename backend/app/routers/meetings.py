@@ -176,7 +176,7 @@ def save_attendance(meeting_id: int, data: AttendanceBulkIn, admin: User = Depen
     return _roster(admin, meeting_id)
 
 
-BOOK_MEETINGS = 8  # 출석부에 보여줄 최근 모임 수
+BOOK_MEETINGS = 12  # 출석부에 보여줄 최근 모임 수
 
 
 def _submitted_reasons(dates: list[dt.date]) -> dict[tuple[int, dt.date], str]:

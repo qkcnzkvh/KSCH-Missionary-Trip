@@ -17,7 +17,6 @@ export default function NoticesPage() {
   const { user } = useAuth();
   const [items, setItems] = useState<NoticeSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [sorting, setSorting] = useState(false); // 순서 변경 모드 (관리자)
   const [saving, setSaving] = useState(false);
 
   const load = () =>
@@ -46,6 +45,17 @@ export default function NoticesPage() {
     }
   }
 
+  const row = (n: NoticeSummary) => (
+    <ListRow
+      key={n.id}
+      href={`/notices/${n.id}`}
+      title={n.title}
+      leading={n.is_pinned ? <PinIcon className="h-5 w-5 shrink-0 text-rose" /> : undefined}
+      sub={`${n.is_pinned ? "고정 · " : ""}${n.author_name ?? "관리자"} · ${relativeDay(n.created_at)}`}
+      right={n.is_read ? <Badge tone="muted">확인함</Badge> : <Badge tone="rose">NEW</Badge>}
+    />
+  );
+
   return (
     <div>
       <div className="flex items-center justify-between pt-2">
@@ -60,22 +70,6 @@ export default function NoticesPage() {
         )}
       </div>
 
-      {isStaff(user) && items && items.length > 1 && (
-        <div className="mt-2 flex items-center justify-between gap-3">
-          <p className="text-sm text-taupe" aria-live="polite">
-            {sorting ? (saving ? "순서를 저장하는 중…" : "손잡이(≡)를 끌어서 원하는 위치로 옮겨요.") : "\u00a0"}
-          </p>
-          <button
-            type="button"
-            onClick={() => setSorting((v) => !v)}
-            aria-pressed={sorting}
-            className="min-h-11 shrink-0 rounded-full bg-white px-4 text-sm font-bold text-brand shadow-card"
-          >
-            {sorting ? "완료" : "순서 변경"}
-          </button>
-        </div>
-      )}
-
       {error && (
         <div className="mt-4">
           <Message tone="error">{error}</Message>
@@ -88,21 +82,20 @@ export default function NoticesPage() {
         <Card className="mt-5 py-10 text-center text-sm text-taupe">등록된 공지사항이 없습니다.</Card>
       )}
 
-      {items && items.length > 0 && sorting && <SortableNotices items={items} onReorder={reorder} />}
+      {saving && (
+        <p className="mt-2 text-sm text-taupe" aria-live="polite">
+          순서를 저장하는 중…
+        </p>
+      )}
 
-      {items && items.length > 0 && !sorting && (
-        <Card className="mt-5 divide-y divide-sand/30 py-1">
-          {items.map((n) => (
-            <ListRow
-              key={n.id}
-              href={`/notices/${n.id}`}
-              title={n.title}
-              leading={n.is_pinned ? <PinIcon className="h-5 w-5 shrink-0 text-rose" /> : undefined}
-              sub={`${n.is_pinned ? "고정 · " : ""}${n.author_name ?? "관리자"} · ${relativeDay(n.created_at)}`}
-              right={n.is_read ? <Badge tone="muted">확인함</Badge> : <Badge tone="rose">NEW</Badge>}
-            />
-          ))}
-        </Card>
+      {items && items.length > 0 && (
+        <>
+          {isStaff(user) && items.length > 1 ? (
+            <SortableNotices items={items} onReorder={reorder} renderRow={row} />
+          ) : (
+            <Card className="mt-5 divide-y divide-sand/30 py-1">{items.map(row)}</Card>
+          )}
+        </>
       )}
     </div>
   );
