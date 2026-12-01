@@ -135,3 +135,14 @@ def test_owner_cannot_be_changed_or_assigned_on_the_web_and_master_is_visible(ad
     if book.json()["meetings"]:
         names = [r["user_id"] for r in book.json()["rows"]]
         assert m.user_id in names and me["id"] not in names
+
+
+def test_only_master_can_edit_attendance_of_past_meetings(admin, make_member):
+    a, b, c, data = _data("지난모임")
+    import_attendance(data, _admin_id(admin))
+    past = next(m for m in admin.get(f"{API}/meetings?scope=past&limit=200").json() if m["date"] == DAY1)
+    mgr = make_member()
+    assert admin.patch(f"{API}/admin/users/{mgr.user_id}", json={"role": "manager"}).status_code == 200
+    body = {"records": [{"user_id": mgr.user_id, "status": "present"}]}
+    assert mgr.put(f"{API}/meetings/{past['id']}/attendance", json=body).status_code == 403
+    assert admin.put(f"{API}/meetings/{past['id']}/attendance", json=body).status_code == 200

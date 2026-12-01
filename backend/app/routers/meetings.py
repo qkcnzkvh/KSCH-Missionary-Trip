@@ -150,7 +150,9 @@ def get_roster(meeting_id: int, admin: User = Depends(require_staff)):
 @router.put("/{meeting_id}/attendance", response_model=Roster)
 def save_attendance(meeting_id: int, data: AttendanceBulkIn, admin: User = Depends(require_staff)):
     """출석 일괄 저장. status 가 null 이면 기록을 지웁니다. 여러 번 저장해도 안전합니다."""
-    _get(meeting_id)
+    m = _get(meeting_id)
+    if m.date < today() and admin.role not in ("admin", "owner"):  # 지난 모임의 출석 수정은 마스터 이상만
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "지난 모임의 출석은 마스터만 수정할 수 있습니다.")
 
     ids = [r.user_id for r in data.records]
     if len(set(ids)) != len(ids):
