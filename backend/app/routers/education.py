@@ -60,6 +60,20 @@ def _get_post(post_id: int):
     return p
 
 
+def _auto_title() -> str:
+    """제목을 비우면 '교육 자료 12월 1일'. 같은 날 또 올리면 '교육 자료 12월 1일 (2)', '(3)' … 으로 구분합니다."""
+    t = today()
+    base = f"교육 자료 {t.month}월 {t.day}일"
+    same = store.education_posts.where(("title", ">=", base), ("title", "<", base + "\uf8ff"))
+    taken = {p.title for p in same}
+    if base not in taken:
+        return base
+    n = 2
+    while f"{base} ({n})" in taken:
+        n += 1
+    return f"{base} ({n})"
+
+
 def _short(name: str | None) -> str:
     return (name or "파일")[:40]
 
@@ -172,8 +186,7 @@ async def create_post(
 ):
     title, description = title.strip(), description.strip()
     if not title:
-        t = today()
-        title = f"교육 자료 {t.month}월 {t.day}일"
+        title = _auto_title()
     if len(title) > 100:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "제목은 100자 이하로 입력해 주세요.")
     if len(description) > 2000:

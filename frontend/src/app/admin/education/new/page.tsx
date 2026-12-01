@@ -38,7 +38,7 @@ export default function NewEducationPage() {
     <div>
       <h1 className="pt-2 text-2xl font-bold">새 교육 자료</h1>
       <form onSubmit={submit} className="mt-5 space-y-5">
-        <p className="text-sm text-taupe">사진만 올리면 됩니다. 제목은 올린 날짜로 자동으로 붙어요.</p>
+        <p className="text-sm text-taupe">사진만 올리면 됩니다. 제목은 올린 날짜로 자동으로 붙고, 같은 날 또 올리면 (2), (3)으로 구분돼요.</p>
         <PhotoPicker files={files} onChange={setFiles} max={MAX_PHOTOS} />
         {error && <Message tone="error">{error}</Message>}
         <Button type="submit" busy={busy}>

@@ -8,3 +8,7 @@ backend/uploads/
 
 # Firebase 서비스 계정 키 등 비밀 파일
 secrets/
+
+# 업로드할 교육 자료 원본 사진 (저장소에 올리지 않음)
+교육 자료/
+.DS_Store

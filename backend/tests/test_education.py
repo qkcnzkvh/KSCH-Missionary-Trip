@@ -100,7 +100,7 @@ def test_title_validation(admin):
     assert r.status_code == 400
     for title in ["", "   "]:  # 제목은 선택: 비우면 날짜로 자동 생성
         r = admin.post(f"{API}/education", data={"title": title}, files=_files(_png()))
-        assert r.status_code == 201 and r.json()["title"].startswith("교육 자료 ") and r.json()["title"].endswith("일"), title
+        assert r.status_code == 201 and r.json()["title"].startswith("교육 자료 "), title
     r = admin.post(f"{API}/education", files=_files(_png()))  # 제목 항목 자체가 없어도 사진만으로 등록
     assert r.status_code == 201
     r = admin.post(f"{API}/education", data={"title": f"{TEST_NOTICE_PREFIX} t", "description": "가" * 2001}, files=_files(_png()))
@@ -191,3 +191,9 @@ def test_file_names_cannot_escape_upload_dir():
             raise AssertionError(f"accepted: {bad}")
         except ValueError:
             pass
+
+
+def test_auto_titles_are_distinct_on_the_same_day(admin):
+    titles = [admin.post(f"{API}/education", files=_files(_png())).json()["title"] for _ in range(3)]
+    assert len(set(titles)) == 3 and all(t.startswith("교육 자료 ") for t in titles)  # 앞선 테스트가 만든 자료가 있어도 겹치지 않음
+    assert all(t.endswith(")") for t in titles[1:]) or titles[0].endswith(")")
