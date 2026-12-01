@@ -113,3 +113,8 @@ export const HeartIcon = ({ className }: P) => (
     <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
   </svg>
 );
+export const GripIcon = ({ className }: P) => (
+  <svg {...base} className={className}>
+    <path d="M5 8h14M5 12h14M5 16h14" />
+  </svg>
+);

@@ -99,3 +99,51 @@ def test_deleting_notice_removes_reads(admin, make_member):
     m.post(f"{API}/notices/{n['id']}/read")
     assert admin.delete(f"{API}/notices/{n['id']}").status_code == 204
     assert m.post(f"{API}/notices/{n['id']}/read").status_code == 404
+
+
+def _titles(client):
+    return [n["title"] for n in client.get(f"{API}/notices").json() if n["title"].startswith(TEST_NOTICE_PREFIX + " 순서")]
+
+
+def test_admin_can_reorder_and_edit_keeps_order(admin, make_member):
+    ids = {}
+    for name in ["가", "나", "다"]:  # 가 → 나 → 다 순서로 올림: 목록은 최신순이라 다, 나, 가
+        ids[name] = admin.post(f"{API}/notices", json={"title": f"{TEST_NOTICE_PREFIX} 순서{name}", "content": "x"}).json()["id"]
+    assert [t[-1] for t in _titles(admin)] == ["다", "나", "가"]
+
+    order = {n["title"][-1]: n["id"] for n in admin.get(f"{API}/notices").json() if n["title"].startswith(TEST_NOTICE_PREFIX + " 순서")}
+    # 위에서부터 가, 다, 나 로 바꿈 (다른 공지가 섞여 있어도 이 세 개의 자리만 서로 바뀜)
+    shown = [n["id"] for n in admin.get(f"{API}/notices").json()]
+    mine = [order["다"], order["나"], order["가"]]
+    new = [order["가"], order["다"], order["나"]]
+    reordered = [new[mine.index(i)] if i in mine else i for i in shown]
+    assert admin.put(f"{API}/admin/notices/order", json={"ids": reordered}).status_code == 204
+    assert [t[-1] for t in _titles(admin)] == ["가", "다", "나"]
+    assert [t[-1] for t in _titles(make_member())] == ["가", "다", "나"]  # 팀원 화면에도 같은 순서
+
+    # 제목·내용을 고쳐도 직접 바꾼 순서는 그대로
+    admin.patch(f"{API}/notices/{order['나']}", json={"title": f"{TEST_NOTICE_PREFIX} 순서나(수정)", "content": "y"})
+    assert [t[-1] for t in _titles(admin)] == ["가", "다", ")"]
+
+
+def test_reorder_permissions_and_validation(admin, make_member):
+    n = admin.post(f"{API}/notices", json={"title": f"{TEST_NOTICE_PREFIX} 순서권한", "content": "x"}).json()
+    m = make_member()
+    assert m.put(f"{API}/admin/notices/order", json={"ids": [n["id"]]}).status_code == 403
+    assert new_client().put(f"{API}/admin/notices/order", json={"ids": [n["id"]]}).status_code == 401
+    assert admin.put(f"{API}/admin/notices/order", json={"ids": [n["id"], n["id"]]}).status_code == 400  # 중복
+    assert admin.put(f"{API}/admin/notices/order", json={"ids": [n["id"], 99999999]}).status_code == 404
+    assert admin.put(f"{API}/admin/notices/order", json={"ids": []}).status_code == 422
+
+
+def test_can_drag_a_notice_above_a_pinned_one(admin, make_member):
+    pinned = admin.post(f"{API}/notices", json={"title": f"{TEST_NOTICE_PREFIX} 순서고정", "content": "x", "is_pinned": True}).json()
+    plain = admin.post(f"{API}/notices", json={"title": f"{TEST_NOTICE_PREFIX} 순서일반", "content": "x"}).json()
+    shown = [n["id"] for n in admin.get(f"{API}/notices").json()]
+    pos = lambda lst, i: lst.index(i)
+    assert pos(shown, pinned["id"]) < pos(shown, plain["id"])  # 처음에는 고정이 위
+    swapped = [plain["id"] if i == pinned["id"] else pinned["id"] if i == plain["id"] else i for i in shown]
+    assert admin.put(f"{API}/admin/notices/order", json={"ids": swapped}).status_code == 204
+    after = [n["id"] for n in admin.get(f"{API}/notices").json()]
+    assert pos(after, plain["id"]) < pos(after, pinned["id"])  # 일반 공지를 고정 공지 위로 옮겼고 저장됨
+    assert [n["id"] for n in make_member().get(f"{API}/notices").json()] == after  # 팀원 화면도 같음

@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Content = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=10000)]
@@ -49,3 +49,7 @@ class NoticeReads(BaseModel):
     total: int
     read_count: int
     members: list[NoticeReader]
+
+
+class NoticeOrder(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=100)  # 화면에 보이는 순서(위 → 아래)

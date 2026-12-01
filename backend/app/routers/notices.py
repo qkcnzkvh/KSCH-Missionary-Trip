@@ -7,6 +7,7 @@ from app.db.users import User
 from app.schemas.notice import (
     NoticeCreate,
     NoticeDetail,
+    NoticeOrder,
     NoticeReader,
     NoticeReads,
     NoticeSummary,
@@ -113,10 +114,12 @@ def create_notice(data: NoticeCreate, admin: User = Depends(require_staff)):
 @router.patch("/{notice_id}", response_model=NoticeDetail)
 def update_notice(notice_id: int, data: NoticeUpdate, admin: User = Depends(require_staff)):
     n = _get(notice_id)
+    was_pinned = n.is_pinned
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(n, field, value)
     n.updated_at = store.now()
-    n.sort_key = _sort_key(n.is_pinned, n.created_at, n.id)
+    if was_pinned != n.is_pinned:  # 고정 여부를 바꿨을 때만 순서를 다시 계산 (제목·내용만 고치면 직접 바꾼 순서 유지)
+        n.sort_key = _sort_key(n.is_pinned, n.created_at, n.id)
     store.notices.save(n)
     return _detail(admin, n)
 
@@ -145,3 +148,19 @@ def notice_reads(notice_id: int, viewer: User = Depends(get_current_user)):
     ]
     members.sort(key=lambda m: (m.read_at is not None, m.name))
     return NoticeReads(total=len(members), read_count=sum(1 for m in members if m.read_at), members=members)
+
+
+@admin_router.put("/order", status_code=status.HTTP_204_NO_CONTENT)
+def reorder_notices(data: NoticeOrder):
+    """관리자가 끌어서 바꾼 순서를 저장합니다. ids 는 화면에 보이는 순서(위 → 아래)이고, 고정 공지 위로도 옮길 수 있습니다.
+    기존 순서 값을 새 순서대로 다시 나눠 주는 방식이라 목록에 없는 다른 공지의 위치는 영향받지 않습니다."""
+    ids = data.ids
+    if len(set(ids)) != len(ids):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "같은 공지가 중복되어 있습니다.")
+    found = store.notices.get_many(ids)
+    if any(i not in found for i in ids):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "공지사항을 찾을 수 없습니다.")
+    keys = sorted((found[i].sort_key for i in ids), reverse=True)  # 위쪽일수록 큰 값
+    for i, key in zip(ids, keys):
+        if found[i].sort_key != key:
+            store.notices.update(i, sort_key=key)
