@@ -8,6 +8,8 @@ DB 에 접근하고, 권한 검사는 기존처럼 FastAPI 서버 코드가 맡�
 - 같은 회원이 같은 공지를 두 번 기록하는 것을 막는 등 '중복 방지'는 결정적 문서 ID(예: "공지ID_회원ID")로 해결합니다.
 - 복합 색인이 필요하지 않도록, 쿼리는 '같음(==) 조건' 또는 '한 필드의 범위+정렬'만 사용하고 나머지는 파이썬에서 정렬합니다.
 """
+import base64
+import json
 import os
 import datetime as dt
 import threading
@@ -30,7 +32,15 @@ def client() -> firestore.Client:
         if _client is None:
             if not os.environ.get("FIRESTORE_EMULATOR_HOST"):
                 os.environ.pop("FIRESTORE_EMULATOR_HOST", None)  # 빈 값이면 실제 Firestore 로 접속
-            _client = firestore.Client(project=settings.firebase_project_id)
+            key_b64 = os.environ.get("FIREBASE_KEY_B64", "").strip()
+            if key_b64:  # 키 파일 내용을 base64 한 줄로 넣는 방식 (Render 등 호스팅 환경용)
+                from google.oauth2 import service_account
+
+                info = json.loads(base64.b64decode(key_b64))
+                creds = service_account.Credentials.from_service_account_info(info)
+                _client = firestore.Client(project=settings.firebase_project_id, credentials=creds)
+            else:
+                _client = firestore.Client(project=settings.firebase_project_id)
         return _client
 
 

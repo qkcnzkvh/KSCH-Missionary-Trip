@@ -29,7 +29,16 @@
 
 `DEMO_*` 는 넣지 마세요(운영에서는 비워 둡니다).
 
-## 3. 서비스 계정 키 올리기 (Secret File)
+## 3. 서비스 계정 키 넣기 (환경변수 한 줄)
+여러 줄 파일을 붙여 넣다가 깨지는 일을 피하려고 키를 base64 한 줄로 넣습니다.
+
+```bash
+base64 -i secrets/firebase-key.json | tr -d '\n' | pbcopy
+```
+
+복사한 값을 Render 환경변수 `FIREBASE_KEY_B64` 에 붙여 넣습니다. (이 방식이면 `GOOGLE_APPLICATION_CREDENTIALS` 와 Secret File 은 필요 없습니다.)
+
+### (대안) Secret File
 Environment → **Secret Files** → Add
 - Filename: `firebase-key.json`
 - Contents: `secrets/firebase-key.json` 파일의 내용을 붙여 넣기 (Render 화면에만 붙여 넣으세요)
