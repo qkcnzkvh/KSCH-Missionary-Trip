@@ -23,7 +23,7 @@ export default function MeetingForm({
   onSubmit: (v: MeetingFormValue) => Promise<void>;
 }) {
   const [v, setV] = useState<MeetingFormValue>(
-    initial ?? { title: "주일 선교팀 모임", date: toYmd(new Date()), start_time: "14:00", location: "", description: "" },
+    initial ?? { title: "주일 선교팀 모임", date: toYmd(new Date()), start_time: "14:00", location: "유년부실", description: "" },
   );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

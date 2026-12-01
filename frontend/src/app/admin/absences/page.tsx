@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActionButton, Badge, Card, Chip, LoadingText, Message } from "@/components/ui";
+import { ActionButton, Badge, Card, Chip, LoadingText, Message, openPicker } from "@/components/ui";
 import { ABSENCE_LABEL, type AdminAbsence } from "@/lib/absences";
 import { api, patch, post } from "@/lib/api";
 import { formatDateTime, formatMeetingDate, formatPhone } from "@/lib/format";
@@ -90,7 +90,8 @@ export default function AdminAbsencesPage() {
             type="date"
             value={dateOk}
             onChange={(e) => setDate(e.target.value)}
-            className="min-h-11 w-full rounded-2xl border border-sand bg-white px-3 text-base"
+            onClick={openPicker}
+            className="min-h-11 w-full cursor-pointer rounded-2xl border border-sand bg-white px-3 text-base"
           />
         </div>
         {dateOk && (

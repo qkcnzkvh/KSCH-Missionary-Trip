@@ -96,6 +96,18 @@ export function ListRow({
 const inputClass =
   "w-full rounded-2xl border border-taupe/50 bg-white px-4 py-3.5 text-base placeholder:text-hint disabled:bg-cream disabled:text-taupe";
 
+// 날짜·시간 칸은 아이콘만이 아니라 칸 어디를 눌러도 달력/시간 선택이 열리게 합니다.
+// (showPicker 를 지원하지 않거나 막히면 브라우저 기본 동작을 그대로 씁니다)
+export function openPicker(e: React.SyntheticEvent<HTMLInputElement>) {
+  try {
+    e.currentTarget.showPicker?.();
+  } catch {
+    /* 기본 동작 사용 */
+  }
+}
+
+const PICKER_TYPES = ["date", "time", "datetime-local", "month", "week"];
+
 export function Field({
   label,
   hint,
@@ -105,7 +117,15 @@ export function Field({
     <label className="block">
       <span className="mb-1.5 block text-sm font-bold">{label}</span>
       {/* 비밀번호 관리자·자동완성 확장이 입력칸에 속성을 덧붙여도 하이드레이션 경고가 뜨지 않게 함 */}
-      <input suppressHydrationWarning {...props} className={inputClass} />
+      <input
+        suppressHydrationWarning
+        {...props}
+        onClick={(e) => {
+          if (props.type && PICKER_TYPES.includes(props.type)) openPicker(e);
+          props.onClick?.(e);
+        }}
+        className={`${inputClass} ${props.type && PICKER_TYPES.includes(props.type) ? "cursor-pointer" : ""}`}
+      />
       {hint && <span className="mt-1.5 block text-sm text-taupe">{hint}</span>}
     </label>
   );
