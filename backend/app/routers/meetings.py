@@ -136,7 +136,7 @@ def _roster(admin: User, meeting_id: int) -> Roster:
             status=records[u.id].status if u.id in records else None,
             note=records[u.id].note if u.id in records else None,
         )
-        for u in user_repo.active_members()
+        for u in _book_members()
     ]
     return Roster(meeting=meeting, entries=entries)
 

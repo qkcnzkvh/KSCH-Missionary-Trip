@@ -19,6 +19,7 @@ export default function HomePage() {
   const { user } = useAuth();
   const [notices, setNotices] = useState<NoticeSummary[] | null>(null);
   const [upcoming, setUpcoming] = useState<Meeting[] | null>(null);
+  const [past, setPast] = useState<Meeting[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
@@ -28,13 +29,16 @@ export default function HomePage() {
     api<Meeting[]>("/meetings?scope=upcoming&limit=200")
       .then(setUpcoming)
       .catch(() => setUpcoming([]));
+    api<Meeting[]>("/meetings?scope=past&limit=200") // 지난 모임도 달력에 표시 (출석부·사유 확인용)
+      .then(setPast)
+      .catch(() => setPast([]));
   }, []);
 
-  const marked = useMemo(() => new Set((upcoming ?? []).map((m) => m.date)), [upcoming]);
+  const marked = useMemo(() => new Set([...(upcoming ?? []), ...past].map((m) => m.date)), [upcoming, past]);
   // 날짜를 눌렀을 때만 그 날짜의 모임을 보여줍니다.
   const onSelected = useMemo(
-    () => (selected ? (upcoming ?? []).filter((m) => m.date === selected) : []),
-    [upcoming, selected],
+    () => (selected ? [...past, ...(upcoming ?? [])].filter((m) => m.date === selected).sort((a, b) => a.start_time.localeCompare(b.start_time)) : []),
+    [upcoming, past, selected],
   );
 
   const next = upcoming?.[0];
