@@ -12,6 +12,8 @@ from app.schemas.education import (
     EducationSummary,
     EducationUpdate,
     PhotoOut,
+    TagCreate,
+    TagOut,
 )
 from app.schemas.notice import NoticeReader, NoticeReads
 from app.services import photos as photo_service
@@ -72,6 +74,12 @@ def _auto_title() -> str:
     while f"{base} ({n})" in taken:
         n += 1
     return f"{base} ({n})"
+
+
+def _next_number(tag_name: str) -> int:
+    """그 태그로 만든 자료 중 가장 큰 번호 + 1 (중간 자료를 지워도 번호가 겹치지 않게)."""
+    nums = [p.tag_no for p in store.education_posts.where(("tag", "==", tag_name)) if getattr(p, "tag_no", None)]
+    return max(nums, default=0) + 1
 
 
 def _short(name: str | None) -> str:
@@ -179,14 +187,21 @@ def check_post(post_id: int, user: User = Depends(get_current_user)):
 
 @router.post("", response_model=EducationDetail, status_code=status.HTTP_201_CREATED)
 async def create_post(
-    title: str = Form(""),  # 사진만 올려도 되도록 선택 항목 (비우면 날짜로 자동 생성)
+    title: str = Form(""),  # 선택. 태그를 고르면 "태그 번호", 둘 다 없으면 날짜로 자동 생성
+    tag_id: int | None = Form(None),
     description: str = Form(""),
     files: list[UploadFile] = File(...),
     admin: User = Depends(require_staff),
 ):
     title, description = title.strip(), description.strip()
+    tag = None
+    if tag_id is not None:
+        tag = store.education_tags.get(tag_id)
+        if tag is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "태그를 찾을 수 없습니다.")
+    tag_no = _next_number(tag.name) if tag else None
     if not title:
-        title = _auto_title()
+        title = f"{tag.name} {tag_no}" if tag else _auto_title()
     if len(title) > 100:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "제목은 100자 이하로 입력해 주세요.")
     if len(description) > 2000:
@@ -195,6 +210,8 @@ async def create_post(
 
     post = store.education_posts.add(
         title=title,
+        tag=tag.name if tag else None,
+        tag_no=tag_no,
         description=description or None,
         created_by=admin.id,
         created_at=store.now(),
@@ -274,3 +291,29 @@ def post_checks(post_id: int, viewer: User = Depends(get_current_user)):
     ]
     members.sort(key=lambda m: (m.read_at is not None, m.name))
     return NoticeReads(total=len(members), read_count=sum(1 for m in members if m.read_at), members=members)
+
+
+# --- 태그: 관리자가 만들고, 올릴 때 고르면 "태그 번호" 제목이 자동으로 붙습니다 ---
+def _tag_out(t) -> TagOut:
+    return TagOut(id=t.id, name=t.name, next_title=f"{t.name} {_next_number(t.name)}")
+
+
+@admin_router.get("/tags", response_model=list[TagOut])
+def list_tags():
+    tags = sorted(store.education_tags.where(), key=lambda t: (t.created_at, t.id))
+    return [_tag_out(t) for t in tags]
+
+
+@admin_router.post("/tags", response_model=TagOut, status_code=status.HTTP_201_CREATED)
+def create_tag(data: TagCreate, admin: User = Depends(require_staff)):
+    if store.education_tags.first(("name", "==", data.name)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "같은 이름의 태그가 이미 있습니다.")
+    return _tag_out(store.education_tags.add(name=data.name, created_by=admin.id, created_at=store.now()))
+
+
+@admin_router.delete("/tags/{tag_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_tag(tag_id: int):
+    """태그만 지웁니다. 이미 올린 자료의 제목은 그대로 남습니다."""
+    if store.education_tags.get(tag_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "태그를 찾을 수 없습니다.")
+    store.education_tags.delete(tag_id)

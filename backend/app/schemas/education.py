@@ -30,3 +30,16 @@ class EducationSummary(BaseModel):
 class EducationDetail(EducationSummary):
     description: str | None
     photos: list[PhotoOut]
+
+
+TagName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
+
+
+class TagCreate(BaseModel):
+    name: TagName
+
+
+class TagOut(BaseModel):
+    id: int
+    name: str
+    next_title: str  # 이 태그로 올리면 붙을 제목 (예: "기후 3")

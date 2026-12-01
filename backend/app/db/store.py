@@ -211,6 +211,7 @@ absences = Store("absences", date_fields=("absence_date",))
 absence_keys = Store("absence_keys")  # 키: "회원ID_날짜" (같은 날짜 중복 제출 방지)
 education_posts = Store("education_posts")
 education_photos = Store("education_photos")  # 사진 정보(파일 자체는 서버 폴더에 저장)
+education_tags = Store("education_tags")  # 교육 자료 태그 (관리자가 만듦: 기후, 음식 …)
 education_checks = Store("education_checks")  # 키: "자료ID_회원ID"
 assistant_documents = Store("assistant_documents")
 assistant_question_logs = Store("assistant_question_logs")

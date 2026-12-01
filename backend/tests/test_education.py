@@ -197,3 +197,65 @@ def test_auto_titles_are_distinct_on_the_same_day(admin):
     titles = [admin.post(f"{API}/education", files=_files(_png())).json()["title"] for _ in range(3)]
     assert len(set(titles)) == 3 and all(t.startswith("교육 자료 ") for t in titles)  # 앞선 테스트가 만든 자료가 있어도 겹치지 않음
     assert all(t.endswith(")") for t in titles[1:]) or titles[0].endswith(")")
+
+
+def _tag(admin, name):
+    r = admin.post(f"{API}/admin/education/tags", json={"name": name})
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def _upload_with_tag(admin, tag_id, **extra):
+    return admin.post(f"{API}/education", data={"tag_id": str(tag_id), **extra}, files=_files(_png()))
+
+
+def test_tags_are_staff_only_and_unique(admin, make_member):
+    m = make_member()
+    assert m.get(f"{API}/admin/education/tags").status_code == 403
+    assert m.post(f"{API}/admin/education/tags", json={"name": "해킹"}).status_code == 403
+    t = _tag(admin, "태그권한시험")
+    assert m.delete(f"{API}/admin/education/tags/{t['id']}").status_code == 403
+    assert admin.post(f"{API}/admin/education/tags", json={"name": "태그권한시험"}).status_code == 409  # 중복 이름
+    assert admin.post(f"{API}/admin/education/tags", json={"name": "  "}).status_code == 422
+    assert admin.post(f"{API}/admin/education/tags", json={"name": "가" * 21}).status_code == 422
+    assert t["id"] in [x["id"] for x in admin.get(f"{API}/admin/education/tags").json()]
+    assert admin.delete(f"{API}/admin/education/tags/{t['id']}").status_code == 204
+    assert admin.delete(f"{API}/admin/education/tags/{t['id']}").status_code == 404
+
+
+def test_tag_numbers_titles_automatically(admin):
+    tag = _tag(admin, "기후시험")
+    assert tag["next_title"] == "기후시험 1"
+    first = _upload_with_tag(admin, tag["id"]).json()
+    second = _upload_with_tag(admin, tag["id"]).json()
+    assert (first["title"], second["title"]) == ("기후시험 1", "기후시험 2")
+    other = _tag(admin, "음식시험")
+    assert _upload_with_tag(admin, other["id"]).json()["title"] == "음식시험 1"  # 태그마다 번호가 따로
+
+    # 중간 자료를 지워도 번호가 겹치지 않고 이어서 매겨짐
+    admin.delete(f"{API}/education/{first['id']}")
+    assert _upload_with_tag(admin, tag["id"]).json()["title"] == "기후시험 3"
+    # 목록의 다음 제목도 맞게 보임
+    nxt = next(x for x in admin.get(f"{API}/admin/education/tags").json() if x["id"] == tag["id"])
+    assert nxt["next_title"] == "기후시험 4"
+
+
+def test_tag_title_can_be_edited_later_and_does_not_break_numbering(admin):
+    tag = _tag(admin, "수정시험")
+    post = _upload_with_tag(admin, tag["id"]).json()
+    r = admin.patch(f"{API}/education/{post['id']}", json={"title": "직접 바꾼 제목"})
+    assert r.status_code == 200 and r.json()["title"] == "직접 바꾼 제목"
+    assert _upload_with_tag(admin, tag["id"]).json()["title"] == "수정시험 2"  # 제목을 바꿔도 번호는 이어짐
+
+
+def test_deleting_tag_keeps_posts_and_bad_tag_rejected(admin):
+    tag = _tag(admin, "삭제시험")
+    post = _upload_with_tag(admin, tag["id"]).json()
+    admin.delete(f"{API}/admin/education/tags/{tag['id']}")
+    assert admin.get(f"{API}/education/{post['id']}").json()["title"] == "삭제시험 1"  # 자료는 그대로
+    assert _upload_with_tag(admin, 99999999).status_code == 404
+    # 같은 이름 태그를 다시 만들면 이어서 번호가 붙음
+    again = _tag(admin, "삭제시험")
+    assert _upload_with_tag(admin, again["id"]).json()["title"] == "삭제시험 2"
+    # 태그 없이 올리면 날짜 제목, 제목을 직접 주면 그 제목
+    assert _upload_with_tag(admin, again["id"], title="내 제목").json()["title"] == "내 제목"

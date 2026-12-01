@@ -125,7 +125,7 @@ export default function EducationDetailPage() {
           <div className="flex gap-3">
             <Link href={`/admin/education/${post.id}/edit`} className="flex-1">
               <Button type="button" variant="ghost">
-                수정·사진 관리
+                제목·사진 수정
               </Button>
             </Link>
             <div className="flex-1">

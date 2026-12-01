@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import PhotoPicker from "@/components/PhotoPicker";
-import { ActionButton, Button, Card, LoadingText, Message } from "@/components/ui";
-import { api, del, upload } from "@/lib/api";
+import { ActionButton, Button, Card, Field, LoadingText, Message } from "@/components/ui";
+import { api, del, patch, upload } from "@/lib/api";
 import { MAX_PHOTOS, photoUrl, type EducationDetail } from "@/lib/education";
 import { usePageTitle } from "@/lib/hooks";
 
@@ -13,12 +13,14 @@ export default function EditEducationPage() {
   usePageTitle("교육 자료 수정");
   const { id } = useParams<{ id: string }>();
   const [post, setPost] = useState<EducationDetail | null>(null);
+  const [title, setTitle] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [msg, setMsg] = useState<{ tone: "error" | "success"; text: string } | null>(null);
-  const [busy, setBusy] = useState<"photos" | null>(null);
+  const [busy, setBusy] = useState<"title" | "photos" | null>(null);
 
   const apply = (p: EducationDetail) => {
     setPost(p);
+    setTitle(p.title);
   };
 
   useEffect(() => {
@@ -26,6 +28,20 @@ export default function EditEducationPage() {
       .then(apply)
       .catch((e) => setMsg({ tone: "error", text: e.message }));
   }, [id]);
+
+  async function saveTitle(e: React.FormEvent) {
+    e.preventDefault();
+    setMsg(null);
+    setBusy("title");
+    try {
+      apply(await patch<EducationDetail>(`/education/${id}`, { title }));
+      setMsg({ tone: "success", text: "제목을 저장했습니다." });
+    } catch (err) {
+      setMsg({ tone: "error", text: err instanceof Error ? err.message : "저장하지 못했습니다." });
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function addPhotos() {
     setMsg(null);
@@ -62,13 +78,20 @@ export default function EditEducationPage() {
       <Link href={`/education/${id}`} className="-ml-1 inline-flex min-h-11 items-center text-sm font-bold text-taupe">
         ← 교육 자료로 돌아가기
       </Link>
-      <h1 className="mt-1 text-2xl font-bold">사진 관리</h1>
+      <h1 className="mt-1 text-2xl font-bold">제목·사진 관리</h1>
 
       {msg && (
         <div className="mt-4">
           <Message tone={msg.tone}>{msg.text}</Message>
         </div>
       )}
+
+      <form onSubmit={saveTitle} className="mt-5 space-y-4">
+        <Field label="제목" name="title" required maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <Button type="submit" busy={busy === "title"} disabled={!title.trim() || title.trim() === post.title}>
+          제목 저장
+        </Button>
+      </form>
 
       <h2 className="mb-3 mt-8 text-lg font-bold">올라간 사진 ({post.photos.length}장)</h2>
       <ul className="space-y-3">
