@@ -10,7 +10,7 @@ import { MAX_PHOTOS, photoUrl, type EducationDetail } from "@/lib/education";
 import { usePageTitle } from "@/lib/hooks";
 
 export default function EditEducationPage() {
-  usePageTitle("교육 자료 수정");
+  usePageTitle("오늘의 선교 수정");
   const { id } = useParams<{ id: string }>();
   const [post, setPost] = useState<EducationDetail | null>(null);
   const [title, setTitle] = useState("");
@@ -76,7 +76,7 @@ export default function EditEducationPage() {
   return (
     <div>
       <Link href={`/education/${id}`} className="-ml-1 inline-flex min-h-11 items-center text-sm font-bold text-taupe">
-        ← 교육 자료로 돌아가기
+        ← 오늘의 선교로 돌아가기
       </Link>
       <h1 className="mt-1 text-2xl font-bold">제목·사진 관리</h1>
 

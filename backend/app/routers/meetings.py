@@ -205,6 +205,11 @@ def _cell(rec, submitted: str | None) -> tuple[str | None, str | None]:
     return status_, " / ".join(dict.fromkeys(reasons)) or None
 
 
+def _book_members() -> list:
+    """출석부·출석 현황에 나오는 팀원. 마스터(admin) 계정은 명단에서 뺍니다."""
+    return [u for u in user_repo.active_members() if u.role != "admin"]
+
+
 @attendance_router.get("/book", response_model=AttendanceBook)
 def attendance_book(user: User = Depends(get_current_user)):
     """출석부: 최근 열린 모임(왼쪽이 오래된 모임) × 활성 팀원. 사유는 로그인한 모두에게 보입니다.
@@ -217,7 +222,7 @@ def attendance_book(user: User = Depends(get_current_user)):
     records = _records([m.id for m in meetings])
     absences = _submitted_reasons(list({m.date for m in meetings}))
     rows = []
-    for u in user_repo.active_members():
+    for u in _book_members():
         cells = []
         for m in meetings:
             status_, reason = _cell(records.get((m.id, u.id)), absences.get((u.id, m.date)))
@@ -257,7 +262,7 @@ def meeting_book(meeting_id: int, user: User = Depends(get_current_user)):
     records = {a.user_id: a for a in store.attendances.where(("meeting_id", "==", m.id))}
     absences = {a.user_id: a.reason for a in store.absences.where(("absence_date", "==", m.date))}
     rows = []
-    for u in user_repo.active_members():
+    for u in _book_members():
         status_, reason = _cell(records.get(u.id), absences.get(u.id))
         rows.append(MeetingBookRow(user_id=u.id, name=u.name, status=status_, reason=reason))
     prev_m, next_m = _neighbors(m)
@@ -292,6 +297,6 @@ def attendance_summary(viewer: User = Depends(get_current_user)):
                 late=counts.get(u.id, {}).get("late", 0),
                 absent=counts.get(u.id, {}).get("absent", 0),
             )
-            for u in user_repo.active_members()
+            for u in _book_members()
         ],
     )

@@ -45,7 +45,7 @@ export default function EducationChecksPage() {
   return (
     <div>
       <Link href={`/education/${id}`} className="-ml-1 inline-flex min-h-11 items-center text-sm font-bold text-taupe">
-        ← 교육 자료로 돌아가기
+        ← 오늘의 선교로 돌아가기
       </Link>
       <h1 className="mt-3 text-xl font-bold leading-snug break-words">{notice.title}</h1>
 

@@ -12,7 +12,7 @@ import { relativeDay } from "@/lib/format";
 import { usePageTitle } from "@/lib/hooks";
 
 export default function EducationPage() {
-  usePageTitle("교육 사진");
+  usePageTitle("오늘의 선교");
   const { user } = useAuth();
   const [items, setItems] = useState<EducationSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +28,7 @@ export default function EducationPage() {
   return (
     <div>
       <div className="flex items-center justify-between pt-2">
-        <h1 className="text-2xl font-bold">교육 사진</h1>
+        <h1 className="text-2xl font-bold">오늘의 선교</h1>
         {isStaff(user) && (
           <Link
             href="/admin/education/new"
@@ -51,7 +51,7 @@ export default function EducationPage() {
       )}
       {items === null && !error && <LoadingText />}
       {items && items.length === 0 && (
-        <Card className="mt-5 py-10 text-center text-sm text-taupe">등록된 교육 자료가 없습니다.</Card>
+        <Card className="mt-5 py-10 text-center text-sm text-taupe">등록된 글이 없습니다.</Card>
       )}
 
       <ul className="mt-5 grid grid-cols-2 gap-3">

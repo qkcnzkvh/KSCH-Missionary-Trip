@@ -21,7 +21,7 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "홈", icon: HomeIcon },
   { href: "/notices", label: "공지", icon: MegaphoneIcon },
-  { href: "/education", label: "교육", icon: PhotoIcon },
+  { href: "/education", label: "오늘의 선교", icon: PhotoIcon },
   { href: "/ministries", label: "사역", icon: HeartIcon },
 ];
 

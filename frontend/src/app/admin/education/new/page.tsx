@@ -9,7 +9,7 @@ import { MAX_PHOTOS, type EducationDetail, type EducationTag } from "@/lib/educa
 import { usePageTitle } from "@/lib/hooks";
 
 export default function NewEducationPage() {
-  usePageTitle("새 교육 자료");
+  usePageTitle("오늘의 선교 올리기");
   const router = useRouter();
   const [tags, setTags] = useState<EducationTag[] | null>(null);
   const [tagId, setTagId] = useState<number | null>(null);
@@ -79,7 +79,7 @@ export default function NewEducationPage() {
 
   return (
     <div>
-      <h1 className="pt-2 text-2xl font-bold">새 교육 자료</h1>
+      <h1 className="pt-2 text-2xl font-bold">오늘의 선교 올리기</h1>
       <form onSubmit={submit} className="mt-5 space-y-6">
         <section aria-labelledby="tag-title">
           <div className="flex items-center justify-between">

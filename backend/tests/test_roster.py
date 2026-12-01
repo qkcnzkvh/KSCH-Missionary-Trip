@@ -109,3 +109,17 @@ def test_roster_and_summary_include_placeholders(admin):
     assert row_c["absent"] >= 1
     book = admin.get(f"{API}/attendance/book").json()
     assert a in [r["name"] for r in book["rows"]]
+
+
+def test_master_admin_is_hidden_from_book_summary_and_meeting_book(admin):
+    a, b, c, data = _data("마스터숨김")
+    import_attendance(data, _admin_id(admin))
+    me = admin.get(f"{API}/auth/me").json()
+    assert me["role"] == "admin"
+    book = admin.get(f"{API}/attendance/book").json()
+    assert me["name"] not in [r["name"] for r in book["rows"]] and a in [r["name"] for r in book["rows"]]
+    summary = admin.get(f"{API}/admin/attendance/summary").json()
+    assert all(m["user_id"] != me["id"] for m in summary["members"])
+    mid = book["meetings"][-1]["id"]
+    day = admin.get(f"{API}/attendance/meeting/{mid}").json()
+    assert all(r["user_id"] != me["id"] for r in day["rows"])

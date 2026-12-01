@@ -21,7 +21,7 @@ export default function EducationDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [viewer, setViewer] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  usePageTitle(post?.title ?? "교육 사진");
+  usePageTitle(post?.title ?? "오늘의 선교");
 
   useEffect(() => {
     api<EducationDetail>(`/education/${id}`)
@@ -43,7 +43,7 @@ export default function EducationDetailPage() {
   }
 
   async function remove() {
-    if (!confirm("이 교육 자료를 삭제할까요? 사진과 확인 기록이 모두 삭제되며 되돌릴 수 없습니다.")) return;
+    if (!confirm("이 글을 삭제할까요? 사진과 확인 기록이 모두 삭제되며 되돌릴 수 없습니다.")) return;
     try {
       await del(`/education/${id}`);
       router.replace("/education");
@@ -57,7 +57,7 @@ export default function EducationDetailPage() {
       <div className="pt-4">
         <Message tone="error">{error}</Message>
         <Link href="/education" className="mt-4 inline-flex min-h-11 items-center text-sm font-bold text-brand">
-          ← 교육 사진으로
+          ← 오늘의 선교로
         </Link>
       </div>
     ) : (
@@ -68,7 +68,7 @@ export default function EducationDetailPage() {
   return (
     <div>
       <Link href="/education" className="-ml-1 inline-flex min-h-11 items-center text-sm font-bold text-taupe">
-        ← 교육 사진
+        ← 오늘의 선교
       </Link>
       <h1 className="mt-1 text-[24px] font-bold leading-snug break-words">{post.title}</h1>
       <div className="mt-1 text-sm text-taupe">{formatDateTime(post.created_at)}</div>
