@@ -3,12 +3,13 @@
 import { isStaff } from "@/lib/roles";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronRightIcon } from "@/components/Icons";
 import PhotoViewer from "@/components/PhotoViewer";
 import { Button, LoadingText, Message } from "@/components/ui";
 import { api, del } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { photoUrl, type EducationDetail } from "@/lib/education";
+import { photoUrl, type EducationCategory, type EducationDetail, type EducationSummary } from "@/lib/education";
 import { formatDateTime } from "@/lib/format";
 import { usePageTitle } from "@/lib/hooks";
 
@@ -19,7 +20,28 @@ export default function EducationDetailPage() {
   const [post, setPost] = useState<EducationDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [viewer, setViewer] = useState<number | null>(null);
+  const [all, setAll] = useState<EducationSummary[] | null>(null);
+  const [cats, setCats] = useState<EducationCategory[] | null>(null);
   usePageTitle(post?.title ?? "오늘의 선교");
+
+  // 같은 분류 안에서 이전·다음 자료로 넘어가기 위해 목록과 분류를 가져옵니다.
+  useEffect(() => {
+    api<EducationSummary[]>("/education").then(setAll).catch(() => setAll(null));
+    api<EducationCategory[]>("/education/tags").then(setCats).catch(() => setCats(null));
+  }, []);
+
+  // 올린 순서(오래된 것 → 최근 것)로 늘어놓고, 같은 분류의 자료만 남깁니다. 분류가 없거나 지워진 자료는 '분류 없음'끼리.
+  const nav = useMemo(() => {
+    if (!post || !all || !cats) return null;
+    const names = new Set(cats.map((c) => c.name));
+    const key = (t: string | null) => (t && names.has(t) ? t : "");
+    const group = all
+      .filter((p) => key(p.tag) === key(post.tag))
+      .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id);
+    const i = group.findIndex((p) => p.id === post.id);
+    if (i < 0) return null;
+    return { prev: group[i - 1] ?? null, next: group[i + 1] ?? null, pos: i + 1, total: group.length };
+  }, [post, all, cats]);
 
   useEffect(() => {
     api<EducationDetail>(`/education/${id}`)
@@ -90,6 +112,36 @@ export default function EducationDetailPage() {
         <div className="mt-5">
           <Message tone="error">{error}</Message>
         </div>
+      )}
+
+      {nav && nav.total > 1 && (
+        <nav aria-label="같은 분류의 다른 자료" className="mt-6 flex items-center justify-between gap-3">
+          {nav.prev ? (
+            <Link
+              href={`/education/${nav.prev.id}`}
+              aria-label={`이전 자료: ${nav.prev.title}`}
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-brand shadow-card"
+            >
+              <ChevronRightIcon className="h-6 w-6 rotate-180" />
+            </Link>
+          ) : (
+            <span aria-hidden className="h-14 w-14 shrink-0 rounded-full bg-cream opacity-50" />
+          )}
+          <span className="min-w-0 truncate text-base font-bold text-taupe">
+            {nav.pos} / {nav.total}
+          </span>
+          {nav.next ? (
+            <Link
+              href={`/education/${nav.next.id}`}
+              aria-label={`다음 자료: ${nav.next.title}`}
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-brand shadow-card"
+            >
+              <ChevronRightIcon className="h-6 w-6" />
+            </Link>
+          ) : (
+            <span aria-hidden className="h-14 w-14 shrink-0 rounded-full bg-cream opacity-50" />
+          )}
+        </nav>
       )}
 
       {isStaff(user) && (
