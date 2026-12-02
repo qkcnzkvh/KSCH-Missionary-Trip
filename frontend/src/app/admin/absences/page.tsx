@@ -80,7 +80,7 @@ export default function AdminAbsencesPage() {
         ))}
       </div>
 
-      <div className="mt-3 flex items-end gap-2">
+      <div className="mt-3 flex items-end gap-2 overflow-hidden">
         <div className="min-w-0 flex-1">
           <label htmlFor="absence-date" className="mb-1 block text-sm font-bold text-taupe">
             날짜로 보기
@@ -91,7 +91,7 @@ export default function AdminAbsencesPage() {
             value={dateOk}
             onChange={(e) => setDate(e.target.value)}
             onClick={openPicker}
-            className="min-h-11 w-full cursor-pointer rounded-2xl border border-sand bg-white px-3 text-base"
+            className="block w-full min-w-0 max-w-full cursor-pointer rounded-2xl border border-taupe/50 bg-white px-4 py-3.5 text-base"
           />
         </div>
         {dateOk && (

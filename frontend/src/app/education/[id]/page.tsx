@@ -4,10 +4,9 @@ import { isStaff } from "@/lib/roles";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CheckIcon } from "@/components/Icons";
 import PhotoViewer from "@/components/PhotoViewer";
-import { Button, Card, LoadingText, Message } from "@/components/ui";
-import { api, del, put } from "@/lib/api";
+import { Button, LoadingText, Message } from "@/components/ui";
+import { api, del } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { photoUrl, type EducationDetail } from "@/lib/education";
 import { formatDateTime } from "@/lib/format";
@@ -20,7 +19,6 @@ export default function EducationDetailPage() {
   const [post, setPost] = useState<EducationDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [viewer, setViewer] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
   usePageTitle(post?.title ?? "오늘의 선교");
 
   useEffect(() => {
@@ -28,19 +26,6 @@ export default function EducationDetailPage() {
       .then(setPost)
       .catch((e) => setError(e.message));
   }, [id]);
-
-  async function check() {
-    setBusy(true);
-    setError(null);
-    try {
-      await put(`/education/${id}/check`, {});
-      setPost((p) => (p ? { ...p, is_checked: true } : p));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "확인 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function remove() {
     if (!confirm("이 글을 삭제할까요? 사진과 확인 기록이 모두 삭제되며 되돌릴 수 없습니다.")) return;
@@ -101,19 +86,11 @@ export default function EducationDetailPage() {
         ))}
       </ul>
 
-      <div className="sticky bottom-[4.5rem] z-[5] mt-5 space-y-2 md:bottom-4">
-        {error && <Message tone="error">{error}</Message>}
-        {post.is_checked ? (
-          <div className="flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-brand/10 text-base font-bold text-brand">
-            <CheckIcon className="h-5 w-5" />
-            확인 완료
-          </div>
-        ) : (
-          <Button type="button" onClick={check} busy={busy}>
-            다 확인했어요
-          </Button>
-        )}
-      </div>
+      {error && (
+        <div className="mt-5">
+          <Message tone="error">{error}</Message>
+        </div>
+      )}
 
       {isStaff(user) && (
         <div className="mt-6 space-y-3">

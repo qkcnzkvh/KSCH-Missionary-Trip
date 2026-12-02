@@ -4,7 +4,7 @@ import { isStaff } from "@/lib/roles";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PlusIcon } from "@/components/Icons";
-import { Badge, Card, LoadingText, Message } from "@/components/ui";
+import { Card, LoadingText, Message } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { photoUrl, type EducationCategory, type EducationSummary } from "@/lib/education";
@@ -46,8 +46,6 @@ export default function EducationPage() {
     return out;
   })();
 
-  const pending = items?.filter((i) => !i.is_checked).length ?? 0;
-
   return (
     <div>
       <div className="flex items-center justify-between pt-2">
@@ -61,11 +59,6 @@ export default function EducationPage() {
           </Link>
         )}
       </div>
-      {items && items.length > 0 && (
-        <p className="mt-1 text-sm text-taupe">
-          {pending > 0 ? `아직 확인하지 않은 자료가 ${pending}개 있어요.` : "모든 자료를 확인했어요."}
-        </p>
-      )}
 
       {error && (
         <div className="mt-4">
@@ -80,7 +73,6 @@ export default function EducationPage() {
       <div className="mt-5 space-y-3">
         {sections?.map((sec) => {
           const isOpen = open.has(sec.key);
-          const unchecked = sec.posts.filter((p) => !p.is_checked).length;
           const panelId = `edu-${sec.key.replace(/[^a-zA-Z0-9]/g, "")}-${sec.name.length}`;
           return (
             <section key={sec.key} className="overflow-hidden rounded-card bg-white shadow-card">
@@ -93,7 +85,6 @@ export default function EducationPage() {
               >
                 <span className="min-w-0 flex-1 break-words text-base font-bold">{sec.name}</span>
                 <span className="flex shrink-0 items-center gap-2 text-sm text-taupe">
-                  {unchecked > 0 && <Badge tone="rose">확인 전 {unchecked}</Badge>}
                   {sec.posts.length}개
                   <span aria-hidden className={`inline-block transition-transform ${isOpen ? "rotate-180" : ""}`}>
                     ▾
@@ -124,9 +115,6 @@ export default function EducationPage() {
                               <div className="line-clamp-2 min-h-12 text-base font-bold leading-snug">{p.title}</div>
                               <div className="mt-1 text-sm text-taupe">
                                 사진 {p.photo_count}장 · {relativeDay(p.created_at)}
-                              </div>
-                              <div className="mt-2">
-                                <Badge tone={p.is_checked ? "brand" : "rose"}>{p.is_checked ? "확인 완료" : "확인 전"}</Badge>
                               </div>
                             </div>
                           </Link>
