@@ -80,25 +80,33 @@ export default function AdminAbsencesPage() {
         ))}
       </div>
 
-      <div className="mt-3 flex items-end gap-2 overflow-hidden">
-        <div className="min-w-0 flex-1">
-          <label htmlFor="absence-date" className="mb-1 block text-sm font-bold text-taupe">
+      <div className="mt-3">
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <label htmlFor="absence-date" className="text-sm font-bold text-taupe">
             날짜로 보기
           </label>
+          {dateOk && (
+            <button type="button" onClick={() => setDate("")} className="min-h-11 px-2 text-sm font-semibold text-brand">
+              전체 날짜 보기
+            </button>
+          )}
+        </div>
+        {/* 휴대폰 브라우저의 기본 날짜 칸은 폭이 제멋대로라 화면 밖으로 나가므로, 기본 모양을 없애고 폭을 직접 정합니다 */}
+        <div className="relative w-full overflow-hidden">
           <input
             id="absence-date"
             type="date"
             value={dateOk}
             onChange={(e) => setDate(e.target.value)}
             onClick={openPicker}
-            className="block w-full min-w-0 max-w-full cursor-pointer rounded-2xl border border-taupe/50 bg-white px-4 py-3.5 text-base"
+            className={`block min-h-[56px] w-full min-w-0 max-w-full cursor-pointer appearance-none rounded-2xl border border-taupe/50 bg-white px-4 py-3.5 text-left text-lg [&::-webkit-date-and-time-value]:min-w-0 [&::-webkit-date-and-time-value]:text-left ${dateOk ? "" : "[&::-webkit-datetime-edit]:opacity-0"}`}
           />
+          {!dateOk && (
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-lg text-hint">
+              날짜를 선택하세요
+            </span>
+          )}
         </div>
-        {dateOk && (
-          <button type="button" onClick={() => setDate("")} className="min-h-11 shrink-0 px-2 text-sm font-semibold text-taupe">
-            전체 날짜
-          </button>
-        )}
       </div>
 
       {error && (
