@@ -15,3 +15,6 @@ secrets/
 
 # 앱 아이콘 원본(루트에 둔 파일). 원본은 design/ 폴더에 보관
 열방을 향해.png
+
+# TypeScript 빌드 캐시
+*.tsbuildinfo
