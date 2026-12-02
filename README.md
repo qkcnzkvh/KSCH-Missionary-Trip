@@ -1,5 +1,10 @@
 # 교회 선교팀 통합 관리 웹 서비스
 
+교회 선교팀의 공지·모임·출석·오늘의 선교(교육 자료)를 한 곳에서 관리하는 모바일 우선 웹 서비스입니다. 화면은 한국어입니다.
+Next.js + FastAPI + Firestore로 만들었고 무료 요금제(Render, Firestore Spark)만으로 운영합니다.
+
+> 이 저장소는 코드와 구조만 공개합니다. 실제 팀원 정보·출석 기록·비밀키는 포함하지 않으며, 로컬 실행 시에는 가상의 데모 데이터가 만들어집니다.
+
 설계는 [DESIGN.md](DESIGN.md) 참고. 현재 상태: **Render(무료) 배포 완료**
 
 전체 구조와 진행 내용을 그림으로 보기: [프로젝트 개요 (HTML)](https://htmlpreview.github.io/?https://github.com/qkcnzkvh/KSCH-Missionary-Trip/blob/main/docs/overview.html) · 배포 방법: [DEPLOY.md](DEPLOY.md)
@@ -45,7 +50,7 @@ docker compose up --build
 
 | 계정 | 전화번호 | 비밀번호 |
 |---|---|---|
-| 관리자 | `.env` 의 `ADMIN_PHONE` | `.env` 의 `ADMIN_PASSWORD` |
+| 최상위 관리자 | `.env` 의 `ADMIN_PHONE` | `.env` 의 `ADMIN_PASSWORD` |
 | 데모 팀원 | `.env` 의 `DEMO_PHONE` | `.env` 의 `DEMO_PASSWORD` (숫자 4자리) |
 | 데모 관리자 | `.env` 의 `DEMO_ADMIN_PHONE` | `.env` 의 `DEMO_ADMIN_PASSWORD` (숫자 4자리) |
 
@@ -56,7 +61,21 @@ docker compose up --build
   **실제 운영 환경에서는 `DEMO_*` 값을 모두 비워 두세요.** (비우면 데모 버튼도 사라집니다)
   특히 관리자 데모 계정은 모든 관리 기능을 쓸 수 있고 로그인 화면에 안내되므로 운영에서 켜 두면 위험합니다.
 - `.env` 를 바꾼 뒤에는 `docker compose up -d --force-recreate backend` 로 컨테이너를 다시 만들어야 반영됩니다.
-- 새로 가입한 팀원은 관리자가 `/admin/members` 에서 승인해야 로그인할 수 있습니다.
+- 새로 가입한 팀원은 마스터 이상이 `/admin/members` 에서 승인해야 로그인할 수 있습니다.
+
+### 등급
+
+| 등급 | 할 수 있는 일 |
+|---|---|
+| 팀원 | 공지·모임·오늘의 선교 보기 |
+| 중간 관리자 | 모임·공지·오늘의 선교 관리, 오늘·예정 모임 출석 체크 |
+| 마스터 | 팀원 승인·등급 변경, 전화번호 열람, 지난 모임 출석 수정 |
+| 관리자(owner) | 마스터의 모든 권한. 출석부·출석 현황에서는 숨겨지며, 웹에서는 지정·변경할 수 없고 서버 시작 시 `ADMIN_PHONE` 계정에만 부여됩니다 |
+
+### 팀원 명단 미리 등록
+
+출석 기록을 먼저 옮겨 두고 싶을 때는 이름만 있는 명단을 올릴 수 있습니다. (`backend/scripts/import_attendance.py`, 기본은 확인만 하는 dry-run이고 `--apply`를 붙여야 저장합니다)
+같은 이름으로 가입하면 기존 기록이 연결되고, 마스터가 승인하면 사용할 수 있습니다. 입력 JSON 파일은 개인정보이므로 저장소에 올리지 않습니다.
 
 ## 디자인 기준
 
@@ -64,10 +83,10 @@ docker compose up --build
 터치 영역 44px 이상, 글자 14px 이상(입력창 16px), 본문 대비 4.5:1 이상, 키보드 포커스 표시,
 상태는 색과 글자를 함께 사용. 공통 컴포넌트는 `frontend/src/components/ui.tsx` 에서 관리합니다.
 
-## 교육 사진 저장
+## 오늘의 선교 사진
 
-업로드한 사진은 Docker 볼륨 `uploads_data`(컨테이너 `/data/uploads`)에 저장되며 `docker compose down -v` 로 볼륨을 지우면 함께 삭제됩니다.
-업로드 시 JPEG/PNG/WebP 만 허용하고, 사진 한 장 10MB·한 자료 10장까지, 위치정보(EXIF)는 제거하며 긴 변 2000px 로 줄여 저장합니다.
+사진은 Firestore에 저장합니다(위 데이터베이스 항목 참고). 업로드 시 JPEG/PNG/WebP만 허용하고, 위치정보(EXIF)는 제거하며 긴 변 2000px로 줄이고 한 장 900KB 이하로 압축합니다.
+로컬 개발용 `uploads_data` 볼륨은 `docker compose down -v` 로 지우면 함께 삭제됩니다.
 
 ## 테스트
 
@@ -84,3 +103,9 @@ docker-compose.yml  firestore(에뮬레이터) / backend / frontend
 firebase/            Firestore 보안 규칙·색인 (실제 Firebase 배포용)
 docker-compose.firebase.yml  실제 Firebase 에 연결할 때 쓰는 설정
 ```
+
+## 보안·공개 시 주의
+
+- `.env`, `secrets/` 는 `.gitignore` 에 들어 있습니다. 비밀키를 커밋하거나 채팅·메일에 붙여넣지 마세요.
+- 운영 환경에서는 `JWT_SECRET` 을 긴 랜덤 문자열로 바꾸고 `DEMO_*` 를 비워 두세요.
+- 취약점을 발견하면 공개 이슈 대신 저장소 소유자에게 비공개로 알려 주세요.
