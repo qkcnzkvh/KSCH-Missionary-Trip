@@ -13,10 +13,12 @@ export default function PhotoPicker({
   files,
   onChange,
   max,
+  action,
 }: {
   files: File[];
   onChange: (files: File[]) => void;
   max: number; // 더 고를 수 있는 최대 장수
+  action?: React.ReactNode; // '사진 선택' 버튼과 같은 줄 오른쪽에 둘 버튼 (예: 등록)
 }) {
   const [error, setError] = useState<string | null>(null);
 
@@ -66,8 +68,9 @@ export default function PhotoPicker({
         </ul>
       )}
 
+      <div className="flex items-stretch gap-3">
       <label
-        className={`flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-white text-base font-bold shadow-card focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-dark ${
+        className={`flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-full bg-white text-base font-bold shadow-card focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-dark ${
           full ? "pointer-events-none opacity-50" : "cursor-pointer text-brand"
         }`}
       >
@@ -75,6 +78,8 @@ export default function PhotoPicker({
         {full ? "더 이상 추가할 수 없습니다" : "사진 선택"}
         <input type="file" accept={ACCEPT} multiple disabled={full} onChange={add} className="sr-only" />
       </label>
+      {action && <div className="flex-1">{action}</div>}
+      </div>
 
       {error && (
         <div className="mt-3">

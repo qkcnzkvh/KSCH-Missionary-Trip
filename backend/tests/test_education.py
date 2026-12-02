@@ -259,3 +259,13 @@ def test_deleting_tag_keeps_posts_and_bad_tag_rejected(admin):
     assert _upload_with_tag(admin, again["id"]).json()["title"] == "삭제시험 2"
     # 태그 없이 올리면 날짜 제목, 제목을 직접 주면 그 제목
     assert _upload_with_tag(admin, again["id"], title="내 제목").json()["title"] == "내 제목"
+
+
+def test_members_can_list_tags_and_posts_carry_their_tag(admin, make_member):
+    tag = _tag(admin, "분류시험")
+    post = _upload_with_tag(admin, tag["id"]).json()
+    m = make_member()
+    assert tag["id"] in [t["id"] for t in m.get(f"{API}/education/tags").json()]
+    listed = {p["id"]: p for p in m.get(f"{API}/education").json()}
+    assert listed[post["id"]]["tag"] == "분류시험"
+    assert m.get(f"{API}/education/{post['id']}").json()["tag"] == "분류시험"

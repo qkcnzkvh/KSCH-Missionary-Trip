@@ -13,6 +13,7 @@ from app.schemas.education import (
     EducationUpdate,
     PhotoOut,
     TagCreate,
+    TagName_,
     TagOut,
 )
 from app.schemas.notice import NoticeReader, NoticeReads
@@ -50,6 +51,7 @@ def _view(user: User, p, photos: list | None = None) -> EducationDetail:
         photo_count=len(photos),
         cover_photo_id=photos[0].id if photos else None,
         is_checked=checked,
+        tag=getattr(p, "tag", None),
         description=p.description,
         photos=[PhotoOut(id=ph.id, width=ph.width, height=ph.height) for ph in photos],
     )
@@ -135,6 +137,13 @@ def _store_photos(post, images: list[photo_service.ProcessedImage]) -> list[str]
     return names
 
 
+# 분류(태그) 목록: 로그인한 모두가 볼 수 있습니다. (교육 화면에서 분류별로 묶어 보여주기 위함)
+@router.get("/tags", response_model=list[TagName_])
+def public_tags(user: User = Depends(get_current_user)):
+    tags = sorted(store.education_tags.where(), key=lambda t: (t.created_at, t.id))
+    return [TagName_(id=t.id, name=t.name) for t in tags]
+
+
 @router.get("", response_model=list[EducationSummary])
 def list_posts(user: User = Depends(get_current_user)):
     posts = store.education_posts.where(order="created_at", desc=True)
@@ -148,6 +157,7 @@ def list_posts(user: User = Depends(get_current_user)):
             photo_count=p.photo_count,
             cover_photo_id=p.cover_photo_id,
             is_checked=f"{p.id}_{user.id}" in checked,
+            tag=getattr(p, "tag", None),
         )
         for p in posts
     ]

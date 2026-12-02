@@ -7,6 +7,7 @@ export type EducationSummary = {
   photo_count: number;
   cover_photo_id: number | null;
   is_checked: boolean;
+  tag: string | null;
 };
 
 export type EducationDetail = EducationSummary & {
@@ -23,3 +24,6 @@ export const photoUrl = (id: number) => `/api/v1/education/photos/${id}`;
 
 // 관리자가 만드는 태그. 올릴 때 고르면 "태그 번호" 제목이 자동으로 붙습니다.
 export type EducationTag = { id: number; name: string; next_title: string };
+
+// 교육 화면에서 분류별로 묶어 보여줄 때 쓰는 공개 분류 목록
+export type EducationCategory = { id: number; name: string };

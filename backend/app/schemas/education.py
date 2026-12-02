@@ -25,6 +25,7 @@ class EducationSummary(BaseModel):
     photo_count: int
     cover_photo_id: int | None
     is_checked: bool
+    tag: str | None = None  # 올릴 때 고른 분류(태그) 이름
 
 
 class EducationDetail(EducationSummary):
@@ -37,6 +38,11 @@ TagName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, 
 
 class TagCreate(BaseModel):
     name: TagName
+
+
+class TagName_(BaseModel):
+    id: int
+    name: str
 
 
 class TagOut(BaseModel):

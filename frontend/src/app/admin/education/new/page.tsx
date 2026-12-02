@@ -163,11 +163,17 @@ export default function NewEducationPage() {
           <span className="text-sm text-taupe">제목은 올린 뒤에 바꿀 수 있어요.</span>
         </p>
 
-        <PhotoPicker files={files} onChange={setFiles} max={MAX_PHOTOS} />
+        <PhotoPicker
+          files={files}
+          onChange={setFiles}
+          max={MAX_PHOTOS}
+          action={
+            <Button type="submit" busy={busy}>
+              {busy ? "올리는 중…" : "등록"}
+            </Button>
+          }
+        />
         {error && <Message tone="error">{error}</Message>}
-        <Button type="submit" busy={busy}>
-          {busy ? "올리는 중…" : "등록"}
-        </Button>
       </form>
     </div>
   );

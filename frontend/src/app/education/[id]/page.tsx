@@ -117,11 +117,6 @@ export default function EducationDetailPage() {
 
       {isStaff(user) && (
         <div className="mt-6 space-y-3">
-          <Link href={`/admin/education/${post.id}/checks`} className="block">
-            <Button type="button" variant="ghost">
-              확인 현황 보기
-            </Button>
-          </Link>
           <div className="flex gap-3">
             <Link href={`/admin/education/${post.id}/edit`} className="flex-1">
               <Button type="button" variant="ghost">
