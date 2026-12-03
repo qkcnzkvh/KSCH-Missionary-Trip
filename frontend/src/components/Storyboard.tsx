@@ -1,6 +1,6 @@
 "use client";
 
-// 웹툰형 스토리보드 뷰어: 장면(컷, 대사는 컷 그림 안의 말풍선) → 행동 지문 순서로 보여 주고,
+// 웹툰형 스토리보드 뷰어: 장면(컷) → 대사(showSay 일 때만, 글씨만) → 행동 지문 순서로 보여 주고,
 // 화살표·스와이프·키보드 방향키로 장면을 넘깁니다. 넘길 때는 왼쪽 경첩을 따라 책장이 넘어가는 효과를 줍니다.
 import { useReducedMotion } from "framer-motion";
 import Link from "next/link";
@@ -10,7 +10,8 @@ import type { Scene } from "@/lib/storyboard";
 
 const FLIP_MS = 600;
 
-function ScenePage({ scene, index, total }: { scene: Scene; index: number; total: number }) {
+function ScenePage({ scene, index, total, showSay }: { scene: Scene; index: number; total: number; showSay: boolean }) {
+  const says = showSay ? scene.blocks.filter((b) => b.k === "say") : [];
   const notes = scene.blocks.filter((b) => b.k !== "say");
   return (
     <div className="rounded-card bg-white p-3 shadow-card">
@@ -28,6 +29,20 @@ function ScenePage({ scene, index, total }: { scene: Scene; index: number; total
         {/* 이미지 바탕(회색빛 흰색)을 multiply 로 섞어 앱 배경색(cream)과 맞춥니다. 검은 선·노란 왕관·검은 커튼은 그대로 보입니다. */}
         <img src={scene.image} alt={scene.alt} className="block h-auto w-full mix-blend-multiply" decoding="async" />
       </div>
+
+      {/* 대사: 말풍선 없이 글씨만 */}
+      {says.length > 0 && (
+        <div className="mx-1 mt-4 space-y-3">
+          {says.map((b, i) =>
+            b.k === "say" ? (
+              <div key={i}>
+                {b.who && <div className="mb-0.5 text-[13px] font-bold text-brand">{b.who}</div>}
+                <p className="whitespace-pre-line break-keep text-[19px] font-semibold leading-8">{b.t}</p>
+              </div>
+            ) : null,
+          )}
+        </div>
+      )}
 
       {/* 행동 지문·팀원 역할: 이미지 아래 별도 설명 영역 */}
       {notes.length > 0 && (
@@ -54,7 +69,7 @@ function ScenePage({ scene, index, total }: { scene: Scene; index: number; total
   );
 }
 
-export default function Storyboard({ scenes, scriptHref }: { scenes: Scene[]; scriptHref?: string }) {
+export default function Storyboard({ scenes, scriptHref, showSay = true }: { scenes: Scene[]; scriptHref?: string; showSay?: boolean }) {
   const [cur, setCur] = useState(0);
   const [to, setTo] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -160,7 +175,7 @@ export default function Storyboard({ scenes, scriptHref }: { scenes: Scene[]; sc
         <div className="grid">
           {shown.map((i) => (
             <div key={i} data-idx={i} style={{ gridArea: "1 / 1", transformOrigin: "left center", backfaceVisibility: "hidden" }}>
-              <ScenePage scene={scenes[i]} index={i} total={total} />
+              <ScenePage scene={scenes[i]} index={i} total={total} showSay={showSay} />
             </div>
           ))}
         </div>

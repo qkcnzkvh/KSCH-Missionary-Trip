@@ -8,13 +8,14 @@ import { LoadingText, Message } from "@/components/ui";
 import { api } from "@/lib/api";
 import { usePageTitle } from "@/lib/hooks";
 import type { MinistryDetail } from "@/lib/ministries";
-import { hasStoryboard, SCENES, STORYBOARD_TITLE } from "@/lib/storyboard";
+import { findStoryboard } from "@/lib/storyboard";
 
 export default function MinistryStoryboardPage() {
   const { id } = useParams<{ id: string }>();
   const [item, setItem] = useState<MinistryDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  usePageTitle(`${STORYBOARD_TITLE} 스토리보드`);
+  const board = item ? findStoryboard(item.title) : null;
+  usePageTitle(`${board?.name ?? "사역"} 스토리보드`);
 
   useEffect(() => {
     api<MinistryDetail>(`/ministries/${id}`)
@@ -39,7 +40,7 @@ export default function MinistryStoryboardPage() {
     );
   }
 
-  if (!hasStoryboard(item.title)) {
+  if (!board) {
     return (
       <div className="pt-4">
         <Message tone="error">이 사역에는 스토리보드가 없습니다.</Message>
@@ -51,9 +52,9 @@ export default function MinistryStoryboardPage() {
   return (
     <div>
       {back}
-      <h1 className="text-[22px] font-bold leading-snug break-words">{STORYBOARD_TITLE} 스토리보드</h1>
+      <h1 className="text-[22px] font-bold leading-snug break-words">{board.name} 스토리보드</h1>
       <p className="mb-4 mt-1 text-sm text-taupe">화살표를 누르거나 옆으로 밀어서 장면을 넘겨 보세요.</p>
-      <Storyboard scenes={SCENES} scriptHref={`/ministries/${id}/storyboard/script`} />
+      <Storyboard scenes={board.scenes} showSay={board.showSay} scriptHref={`/ministries/${id}/storyboard/script`} />
     </div>
   );
 }

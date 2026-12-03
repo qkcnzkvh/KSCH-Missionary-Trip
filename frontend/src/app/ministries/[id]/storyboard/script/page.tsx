@@ -7,7 +7,7 @@ import { Card, LoadingText, Message } from "@/components/ui";
 import { api } from "@/lib/api";
 import { usePageTitle } from "@/lib/hooks";
 import type { MinistryDetail } from "@/lib/ministries";
-import { hasStoryboard, SCENES, STORYBOARD_TITLE, type Scene } from "@/lib/storyboard";
+import { findStoryboard, whoLabel, type Scene } from "@/lib/storyboard";
 
 // 같은 번호·제목으로 나뉜 장면은 한 항목으로 묶어, 원래 대본 순서 그대로 이어서 보여 줍니다.
 function groupByTitle(scenes: Scene[]) {
@@ -24,7 +24,8 @@ export default function MinistryScriptPage() {
   const { id } = useParams<{ id: string }>();
   const [item, setItem] = useState<MinistryDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  usePageTitle(`${STORYBOARD_TITLE} 전체 대본`);
+  const board = item ? findStoryboard(item.title) : null;
+  usePageTitle(`${board?.name ?? "사역"} 전체 대본`);
 
   useEffect(() => {
     api<MinistryDetail>(`/ministries/${id}`)
@@ -48,7 +49,7 @@ export default function MinistryScriptPage() {
       <LoadingText />
     );
   }
-  if (!hasStoryboard(item.title)) {
+  if (!board) {
     return (
       <div className="pt-4">
         <Message tone="error">이 사역에는 대본이 없습니다.</Message>
@@ -60,9 +61,9 @@ export default function MinistryScriptPage() {
   return (
     <div>
       {back}
-      <h1 className="text-[22px] font-bold leading-snug break-words">{STORYBOARD_TITLE} 전체 대본</h1>
+      <h1 className="text-[22px] font-bold leading-snug break-words">{board.name} 전체 대본</h1>
       <div className="mt-4 space-y-4">
-        {groupByTitle(SCENES).map((g) => (
+        {groupByTitle(board.scenes).map((g) => (
           <Card key={g.title}>
             <h2 className="text-lg font-bold">{g.title}</h2>
             <div className="mt-3 space-y-3">
@@ -72,7 +73,7 @@ export default function MinistryScriptPage() {
                   if (b.k === "say")
                     return (
                       <div key={key}>
-                        {b.who && <div className="text-[13px] font-bold text-brand">[{b.who}]</div>}
+                        {b.who && <div className="text-[13px] font-bold text-brand">{whoLabel(b.who)}</div>}
                         <p className="whitespace-pre-line break-keep text-base leading-relaxed">{b.t}</p>
                       </div>
                     );
