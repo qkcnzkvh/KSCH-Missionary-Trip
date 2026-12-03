@@ -78,3 +78,20 @@ def test_public_default_jwt_secret_is_replaced_in_production():
     assert s.jwt_secret != "change-me" and len(s.jwt_secret) >= 32
     assert Settings(cookie_secure=True, jwt_secret="x" * 40).jwt_secret == "x" * 40
     assert Settings(cookie_secure=False, jwt_secret="change-me").jwt_secret == "change-me"  # 개발 환경은 그대로
+
+
+def test_member_absence_dates_listed_for_summary_modal(admin, make_member):
+    m = _past_meeting(admin)
+    target = make_member("결석목록")
+    other = make_member()
+    body = {"records": [{"user_id": target.user_id, "status": "absent", "note": "가족 행사"}]}
+    assert admin.put(f"{API}/meetings/{m['id']}/attendance", json=body).status_code == 200
+    rows = other.get(f"{API}/attendance/summary/{target.user_id}/absences").json()  # 다른 팀원도 볼 수 있음
+    hit = [r for r in rows if r["date"] == m["date"]]
+    assert hit and hit[0]["reason"] == "가족 행사" and hit[0]["title"] == m["title"]
+    # 출석으로 바꾸면 목록에서 빠짐
+    body = {"records": [{"user_id": target.user_id, "status": "present"}]}
+    assert admin.put(f"{API}/meetings/{m['id']}/attendance", json=body).status_code == 200
+    assert not [r for r in other.get(f"{API}/attendance/summary/{target.user_id}/absences").json() if r["date"] == m["date"]]
+    assert other.get(f"{API}/attendance/summary/999999999/absences").status_code == 404
+    assert new_client().get(f"{API}/attendance/summary/{target.user_id}/absences").status_code == 401

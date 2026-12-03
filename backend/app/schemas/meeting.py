@@ -86,6 +86,12 @@ class SummaryMember(BaseModel):
     absent: int
 
 
+class AbsenceDay(BaseModel):
+    date: dt.date
+    title: str
+    reason: str | None  # 출석 체크 때 적은 사유 또는 제출한 불참 사유
+
+
 class AttendanceSummary(BaseModel):
     total_meetings: int
     members: list[SummaryMember]

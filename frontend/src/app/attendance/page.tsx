@@ -1,16 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Modal from "@/components/Modal";
 import { Card, ListRow, LoadingText, Message } from "@/components/ui";
 import { api } from "@/lib/api";
-import { formatPhone } from "@/lib/format";
+import { formatMeetingDate, formatPhone } from "@/lib/format";
 import { usePageTitle } from "@/lib/hooks";
-import { attendanceRate, STATUS_LABEL, type AttendanceSummary } from "@/lib/meetings";
+import { attendanceRate, STATUS_LABEL, type AbsenceDay, type AttendanceSummary } from "@/lib/meetings";
 
 export default function AttendanceSummaryPage() {
   usePageTitle("출석 현황");
   const [data, setData] = useState<AttendanceSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 결석 횟수를 누르면 어느 날 결석했는지 보여 주는 창
+  const [picked, setPicked] = useState<{ id: number; name: string } | null>(null);
+  const [days, setDays] = useState<AbsenceDay[] | null>(null);
+  const [daysError, setDaysError] = useState<string | null>(null);
+  const closeModal = useCallback(() => setPicked(null), []);
+
+  function openAbsences(id: number, name: string) {
+    setPicked({ id, name });
+    setDays(null);
+    setDaysError(null);
+    api<AbsenceDay[]>(`/attendance/summary/${id}/absences`)
+      .then(setDays)
+      .catch((e) => setDaysError(e instanceof Error ? e.message : "불러오지 못했습니다."));
+  }
 
   useEffect(() => {
     api<AttendanceSummary>("/attendance/summary")
@@ -63,18 +78,49 @@ export default function AttendanceSummaryPage() {
                     [STATUS_LABEL.absent, m.absent],
                     ["미기록", unrecorded],
                   ] as const
-                ).map(([label, n]) => (
-                  <div key={label}>
-                    <dd className="text-lg font-bold tabular-nums">{n}</dd>
-                    <dt className="text-sm text-taupe">{label}</dt>
-                  </div>
-                ))}
+                ).map(([label, n]) =>
+                  label === STATUS_LABEL.absent && n > 0 ? (
+                    // 결석은 눌러서 어느 날 결석했는지 볼 수 있습니다
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => openAbsences(m.user_id, m.name)}
+                      aria-label={`${m.name} 결석 ${n}번, 눌러서 날짜 보기`}
+                      className="min-h-11 rounded-2xl bg-rose/10 py-1 text-center"
+                    >
+                      <span className="block text-lg font-bold tabular-nums text-rose">{n}</span>
+                      <span className="block text-sm font-semibold text-rose underline underline-offset-2">{label}</span>
+                    </button>
+                  ) : (
+                    <div key={label}>
+                      <dd className="text-lg font-bold tabular-nums">{n}</dd>
+                      <dt className="text-sm text-taupe">{label}</dt>
+                    </div>
+                  ),
+                )}
               </dl>
             </Card>
           );
         })}
         {data.members.length === 0 && <Card className="py-10 text-center text-sm text-taupe">활성 회원이 없습니다.</Card>}
       </div>
+
+      <Modal open={picked !== null} title={picked ? `${picked.name} 결석한 날` : ""} onClose={closeModal}>
+        {daysError && <p className="py-4 text-sm text-rose">{daysError}</p>}
+        {!daysError && days === null && <p className="py-4 text-sm text-taupe">불러오는 중…</p>}
+        {days && days.length === 0 && <p className="py-4 text-sm text-taupe">결석한 날이 없습니다.</p>}
+        {days && days.length > 0 && (
+          <ul className="divide-y divide-sand/60">
+            {days.map((d) => (
+              <li key={`${d.date}-${d.title}`} className="py-3">
+                <div className="text-base font-bold">{formatMeetingDate(d.date)}</div>
+                <div className="text-sm text-taupe">{d.title}</div>
+                <div className="mt-1 text-base">{d.reason ? `사유: ${d.reason}` : <span className="text-taupe">사유 없음</span>}</div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Modal>
     </div>
   );
 }

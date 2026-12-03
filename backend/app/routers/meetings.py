@@ -10,6 +10,7 @@ from app.db import store
 from app.db import users as user_repo
 from app.db.users import User
 from app.schemas.meeting import (
+    AbsenceDay,
     AttendanceBook,
     AttendanceBulkIn,
     AttendanceSummary,
@@ -340,3 +341,22 @@ def attendance_summary(viewer: User = Depends(get_current_user)):
 
 # 예전 주소도 계속 동작하게 둡니다.
 admin_router.add_api_route("/summary", attendance_summary, methods=["GET"], response_model=AttendanceSummary)
+
+
+@attendance_router.get("/summary/{user_id}/absences", response_model=list[AbsenceDay])
+def member_absences(user_id: int, viewer: User = Depends(get_current_user)):
+    """출석 현황에서 결석 횟수를 눌렀을 때: 그 팀원이 언제(어느 모임) 결석했는지와 사유. 최근 날짜가 위.
+    결석 횟수 집계와 같은 기준입니다 (출석 체크 결석 + 기록이 없는데 불참 사유를 제출한 날)."""
+    if user_id not in {u.id for u in _book_members()}:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "팀원을 찾을 수 없습니다.")
+    t = today()
+    past = {m.id: m for m in store.meetings.where(("date", "<=", t))}
+    records = {a.meeting_id: a for a in store.attendances.where(("user_id", "==", user_id)) if a.meeting_id in past}
+    submitted = {a.absence_date: a.reason for a in store.absences.where(("user_id", "==", user_id)) if a.absence_date <= t}
+    out = []
+    for m in past.values():
+        status_, reason = _cell(records.get(m.id), submitted.get(m.date))
+        if status_ == "absent":
+            out.append(AbsenceDay(date=m.date, title=m.title, reason=reason))
+    out.sort(key=lambda x: x.date, reverse=True)
+    return out

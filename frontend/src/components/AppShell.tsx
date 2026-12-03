@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BellIcon, ChevronRightIcon } from "@/components/Icons";
 import PageTransition from "@/components/PageTransition";
-import { LoadingText } from "@/components/ui";
+import SplashScreen from "@/components/SplashScreen";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { ADMIN_NAV_ITEMS, NAV_ITEMS, PROFILE_ITEM, PUBLIC_PATHS } from "@/lib/nav";
@@ -71,11 +71,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   // 인증 확인 중이거나 리다이렉트 대기 중
   if (loading || !user) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <LoadingText />
-      </div>
-    );
+    return <SplashScreen />;
   }
 
   // 상단 바 왼쪽에 뒤로 가기 화살표를 보여줄 화면 (알림 버튼과 같은 줄)
