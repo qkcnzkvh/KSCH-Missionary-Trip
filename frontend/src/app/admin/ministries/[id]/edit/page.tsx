@@ -2,6 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import CutsEditor from "@/components/CutsEditor";
 import MinistryForm from "@/components/MinistryForm";
 import { LoadingText, Message } from "@/components/ui";
 import { api, patch } from "@/lib/api";
@@ -29,12 +30,15 @@ export default function EditMinistryPage() {
       <div className="mt-5">
         <MinistryForm
           submitLabel="저장"
-          initial={{ title: item.title, summary: item.summary, description: item.description ?? "" }}
+          initial={{ title: item.title, summary: item.summary, description: item.description ?? "", script: item.script ?? "" }}
           onSubmit={async (v) => {
             await patch<MinistryDetail>(`/ministries/${id}`, v);
             router.replace(`/ministries/${id}`);
           }}
         />
+      </div>
+      <div className="mt-8 border-t border-sand/60 pt-6">
+        <CutsEditor ministryId={id} cuts={item.cuts} onChange={(cuts) => setItem({ ...item, cuts })} />
       </div>
     </div>
   );

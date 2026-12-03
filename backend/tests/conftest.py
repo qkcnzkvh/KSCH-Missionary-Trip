@@ -40,6 +40,7 @@ def _clear_emulator() -> None:
 
 def _delete_files() -> None:
     photo_service.delete_files([p.file_name for p in store.education_photos.where()])
+    photo_service.delete_files([c.file_name for c in store.ministry_cuts.where()])
 
 
 @pytest.fixture(scope="session", autouse=True)

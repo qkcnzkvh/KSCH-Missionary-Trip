@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { usePageTitle } from "@/lib/hooks";
 import type { MinistryDetail } from "@/lib/ministries";
 import Storyboard from "@/components/Storyboard";
-import { findStoryboard } from "@/lib/storyboard";
+import { boardForMinistry } from "@/lib/storyboard";
 import { isStaff } from "@/lib/roles";
 
 export default function MinistryDetailPage() {
@@ -49,7 +49,7 @@ export default function MinistryDetailPage() {
     );
   }
 
-  const board = findStoryboard(item.title);
+  const { board, hasScript } = boardForMinistry(item);
 
   return (
     <div>
@@ -63,7 +63,7 @@ export default function MinistryDetailPage() {
             scenes={board.scenes}
             showSay={board.showSay}
             imageOnly={board.imageOnly}
-            scriptHref={`/ministries/${item.id}/storyboard/script`}
+            scriptHref={hasScript ? `/ministries/${item.id}/storyboard/script` : undefined}
           />
         </div>
       )}

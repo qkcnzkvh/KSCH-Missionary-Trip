@@ -7,7 +7,7 @@ import { Card, LoadingText, Message } from "@/components/ui";
 import { api } from "@/lib/api";
 import { usePageTitle } from "@/lib/hooks";
 import type { MinistryDetail } from "@/lib/ministries";
-import { findStoryboard, whoLabel, type Scene } from "@/lib/storyboard";
+import { boardForMinistry, whoLabel, type Scene } from "@/lib/storyboard";
 
 // 같은 번호·제목으로 나뉜 장면은 한 항목으로 묶어, 원래 대본 순서 그대로 이어서 보여 줍니다.
 function groupByTitle(scenes: Scene[]) {
@@ -24,7 +24,7 @@ export default function MinistryScriptPage() {
   const { id } = useParams<{ id: string }>();
   const [item, setItem] = useState<MinistryDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const board = item ? findStoryboard(item.title) : null;
+  const { board, registered } = item ? boardForMinistry(item) : { board: null, registered: false };
   usePageTitle(`${board?.name ?? "사역"} 전체 대본`);
 
   useEffect(() => {
@@ -63,7 +63,16 @@ export default function MinistryScriptPage() {
       {back}
       <h1 className="text-[22px] font-bold leading-snug break-words">{board.name} 전체 대본</h1>
       <div className="mt-4 space-y-4">
-        {groupByTitle(board.scenes).map((g) => (
+        {registered && (
+          <Card>
+            {item.script ? (
+              <p className="whitespace-pre-wrap break-words text-base leading-relaxed">{item.script}</p>
+            ) : (
+              <p className="text-sm text-taupe">등록된 대본이 없습니다.</p>
+            )}
+          </Card>
+        )}
+        {!registered && groupByTitle(board.scenes).map((g) => (
           <Card key={g.title}>
             <h2 className="text-lg font-bold">{g.title}</h2>
             <div className="mt-3 space-y-3">

@@ -2,6 +2,7 @@
 // 대본 데이터는 사역마다 파일을 따로 둡니다(storyboard-a.ts, storyboard-b.ts). 대사·지문은 원래 대본 그대로 두세요.
 // 화면에서는 대사(say)는 컷 이미지 아래 큰 글씨로(storyboard.showSay 가 true 일 때),
 // 지문(act)·팀원 역할(role)은 그 아래 설명 영역에 나옵니다.
+import { cutUrl, type MinistryDetail } from "@/lib/ministries";
 import { SCENES_A } from "@/lib/storyboard-a";
 import { SCENES_B } from "@/lib/storyboard-b";
 
@@ -44,4 +45,25 @@ export function hasStoryboard(ministryTitle: string): boolean {
 // 전체 대본에서 말하는 사람 표시: 번호(1)) 는 그대로, 이름(진행 멘트)은 [ ] 로 감쌉니다.
 export function whoLabel(who: string): string {
   return /^\d/.test(who) ? who : `[${who}]`;
+}
+
+// 사역 화면·대본 화면이 보여 줄 스토리보드를 정합니다.
+//  1) 관리자가 컷 이미지를 올려 등록한 사역이면 그 컷을 씁니다(대본은 등록한 전체 대본).
+//  2) 아니면 제목으로 코드에 들어 있는 스토리보드(어린이사역 A·B)를 찾습니다.
+export function boardForMinistry(m: Pick<MinistryDetail, "title" | "cuts" | "script">): {
+  board: Storyboard | null;
+  registered: boolean; // 등록(DB)한 스토리보드인지
+  hasScript: boolean; // '전체 스크립트 보기'를 보여 줄지
+} {
+  if (m.cuts.length > 0) {
+    const board: Storyboard = {
+      name: m.title,
+      showSay: false,
+      imageOnly: true,
+      scenes: m.cuts.map((c, i) => ({ image: cutUrl(c.id), alt: `${m.title} 컷 ${i + 1}`, title: `컷 ${i + 1}`, blocks: [] })),
+    };
+    return { board, registered: true, hasScript: !!m.script };
+  }
+  const board = findStoryboard(m.title);
+  return { board, registered: false, hasScript: board !== null };
 }
