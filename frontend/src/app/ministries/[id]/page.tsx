@@ -59,12 +59,7 @@ export default function MinistryDetailPage() {
       {/* 스토리보드가 있는 사역은 설명보다 먼저 스토리보드를 보여 줍니다. */}
       {board && (
         <div className="mt-5">
-          <Storyboard
-            scenes={board.scenes}
-            showSay={board.showSay}
-            imageOnly={board.imageOnly}
-            scriptHref={`/ministries/${item.id}/storyboard/script`}
-          />
+          <Storyboard scenes={board.scenes} />
         </div>
       )}
 
