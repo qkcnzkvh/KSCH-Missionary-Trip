@@ -59,17 +59,25 @@ export default function MinistryDetailPage() {
       {/* 스토리보드가 있는 사역은 설명보다 먼저 스토리보드를 보여 줍니다. */}
       {board && (
         <div className="mt-5">
-          <Storyboard scenes={board.scenes} />
+          <Storyboard
+            scenes={board.scenes}
+            showSay={board.showSay}
+            imageOnly={board.imageOnly}
+            scriptHref={`/ministries/${item.id}/storyboard/script`}
+          />
         </div>
       )}
 
-      <Card className="mt-5">
-        {item.description ? (
-          <p className="max-w-[65ch] whitespace-pre-wrap break-words text-base leading-relaxed">{item.description}</p>
-        ) : (
-          <p className="text-sm text-taupe">아직 상세 설명이 없습니다.</p>
-        )}
-      </Card>
+      {/* 스토리보드가 있는 사역은 DB 에 적힌 상세 설명(대본 원문)을 화면에서 숨깁니다. 데이터는 지우지 않고, 관리자 수정 화면에서는 그대로 보입니다. */}
+      {!board && (
+        <Card className="mt-5">
+          {item.description ? (
+            <p className="max-w-[65ch] whitespace-pre-wrap break-words text-base leading-relaxed">{item.description}</p>
+          ) : (
+            <p className="text-sm text-taupe">아직 상세 설명이 없습니다.</p>
+          )}
+        </Card>
+      )}
 
       {error && (
         <div className="mt-4">

@@ -1,24 +1,108 @@
 "use client";
 
-// 웹툰형 스토리보드 뷰어: 컷 이미지를 한 장씩 보여 주고,
+// 웹툰형 스토리보드 뷰어: 장면(컷) → 대사(showSay 일 때만, 글씨만) → 행동 지문 순서로 보여 주고,
 // 화살표·스와이프·키보드 방향키로 장면을 넘깁니다. 넘길 때는 왼쪽 경첩을 따라 책장이 넘어가는 효과를 줍니다.
 import { useReducedMotion } from "framer-motion";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronRightIcon } from "@/components/Icons";
 import type { Scene } from "@/lib/storyboard";
 
 const FLIP_MS = 600;
 
-function ScenePage({ scene }: { scene: Scene }) {
-  // 컷 이미지만 보여 줍니다. 바탕(회색빛 흰색)은 multiply 로 앱 배경색(cream)과 맞춥니다.
+function ScenePage({ scene, index, total, showSay, imageOnly }: { scene: Scene; index: number; total: number; showSay: boolean; imageOnly: boolean }) {
+  if (imageOnly) {
+    // 컷 이미지만: 바탕(회색빛 흰색)은 multiply 로 앱 배경색(cream)과 맞춥니다.
+    return (
+      <div className="overflow-hidden rounded-card bg-cream shadow-card">
+        <img src={scene.image} alt={scene.alt} className="block h-auto w-full mix-blend-multiply" decoding="async" />
+      </div>
+    );
+  }
+  const says = showSay ? scene.blocks.filter((b) => b.k === "say") : [];
+  const tops = scene.blocks.filter((b) => b.k === "act" && b.top);
+  const notes = scene.blocks.filter((b) => b.k !== "say" && !(b.k === "act" && b.top));
   return (
-    <div className="overflow-hidden rounded-card bg-cream shadow-card">
-      <img src={scene.image} alt={scene.alt} className="block h-auto w-full mix-blend-multiply" decoding="async" />
+    <div className="rounded-card bg-white p-3 shadow-card">
+      <div className="mx-1 mb-2 flex items-baseline justify-between gap-2">
+        <div className="text-[13px] font-bold leading-snug text-brand">
+          {scene.title}
+          {scene.part && <span className="ml-1 text-taupe">({scene.part})</span>}
+        </div>
+        <div className="shrink-0 text-[13px] text-taupe">
+          장면 {index + 1}/{total}
+        </div>
+      </div>
+
+      {/* 컷 이미지보다 먼저 보여야 하는 지문 (예: 앞 순서 활동 끝) */}
+      {tops.map((b, i) =>
+        b.k === "act" ? (
+          <p key={i} className="mx-1 mb-2 whitespace-pre-line break-keep rounded-xl bg-cream px-3 py-2 text-[15px] leading-relaxed text-taupe">
+            {b.t}
+          </p>
+        ) : null,
+      )}
+
+      <div className="overflow-hidden rounded-md bg-cream">
+        {/* 이미지 바탕(회색빛 흰색)을 multiply 로 섞어 앱 배경색(cream)과 맞춥니다. 검은 선·노란 왕관·검은 커튼은 그대로 보입니다. */}
+        <img src={scene.image} alt={scene.alt} className="block h-auto w-full mix-blend-multiply" decoding="async" />
+      </div>
+
+      {/* 대사: 말풍선 없이 글씨만 */}
+      {says.length > 0 && (
+        <div className="mx-1 mt-4 space-y-3">
+          {says.map((b, i) =>
+            b.k === "say" ? (
+              <div key={i}>
+                {b.who && <div className="mb-0.5 text-[13px] font-bold text-brand">{b.who}</div>}
+                <p className="whitespace-pre-line break-keep text-[19px] font-semibold leading-8">{b.t}</p>
+              </div>
+            ) : null,
+          )}
+        </div>
+      )}
+
+      {/* 행동 지문·팀원 역할: 이미지 아래 별도 설명 영역 */}
+      {notes.length > 0 && (
+        <div className="mt-3 space-y-2 rounded-xl bg-cream p-3 text-[15px] leading-relaxed text-taupe">
+          {notes.map((b, i) =>
+            b.k === "act" ? (
+              <p key={i} className="whitespace-pre-line break-keep">
+                {b.t}
+              </p>
+            ) : b.k === "role" ? (
+              <div key={i}>
+                <div className="text-[13px] font-bold text-brand">[팀원 역할]</div>
+                {b.t.map((line, j) => (
+                  <p key={j} className="break-keep">
+                    {line}
+                  </p>
+                ))}
+              </div>
+            ) : null,
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
-export default function Storyboard({ scenes }: { scenes: Scene[] }) {
+export default function Storyboard({
+  scenes: allScenes,
+  scriptHref,
+  showSay = true,
+  imageOnly = false,
+}: {
+  scenes: Scene[];
+  scriptHref?: string;
+  showSay?: boolean;
+  imageOnly?: boolean;
+}) {
+  // 이미지만 보여 줄 때는 같은 이미지가 이어지는 장면을 한 장으로 합칩니다.
+  const scenes = useMemo(
+    () => (imageOnly ? allScenes.filter((s, i) => i === 0 || s.image !== allScenes[i - 1].image) : allScenes),
+    [allScenes, imageOnly],
+  );
   const [cur, setCur] = useState(0);
   const [to, setTo] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -124,11 +208,19 @@ export default function Storyboard({ scenes }: { scenes: Scene[] }) {
         <div className="grid">
           {shown.map((i) => (
             <div key={i} data-idx={i} style={{ gridArea: "1 / 1", transformOrigin: "left center", backfaceVisibility: "hidden" }}>
-              <ScenePage scene={scenes[i]} />
+              <ScenePage scene={scenes[i]} index={i} total={total} showSay={showSay} imageOnly={imageOnly} />
             </div>
           ))}
         </div>
       </div>
+      {scriptHref && (
+        <Link
+          href={scriptHref}
+          className="mt-6 flex min-h-12 items-center justify-center rounded-full border-2 border-brand px-5 text-base font-bold text-brand"
+        >
+          전체 스크립트 보기
+        </Link>
+      )}
     </div>
   );
 }
