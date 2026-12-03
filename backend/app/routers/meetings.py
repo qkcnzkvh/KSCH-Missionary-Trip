@@ -1,4 +1,5 @@
 import datetime as dt
+import time
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -29,6 +30,10 @@ from app.schemas.meeting import (
 router = APIRouter(prefix="/meetings", tags=["meetings"])
 attendance_router = APIRouter(prefix="/attendance", tags=["attendance"])
 admin_router = APIRouter(prefix="/admin/attendance", tags=["admin"], dependencies=[Depends(require_staff)])
+
+
+def _is_master(user: User) -> bool:
+    return user.role in ("admin", "owner")
 
 
 def _order(m) -> tuple:
@@ -105,6 +110,9 @@ def create_meeting(data: MeetingCreate, admin: User = Depends(require_staff)):
 def update_meeting(meeting_id: int, data: MeetingUpdate, admin: User = Depends(require_staff)):
     m = _get(meeting_id)
     sent = data.model_fields_set
+    if m.date < today() and not _is_master(admin) and "date" in sent and data.date is not None and data.date != m.date:
+        # 지난 모임의 날짜를 바꿔 '지난 모임은 마스터만 수정' 규칙을 피하지 못하게 합니다.
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "지난 모임의 날짜는 마스터만 바꿀 수 있습니다.")
     for field in ("title", "date", "start_time"):  # 필수 항목은 null 로 지울 수 없음
         if field in sent and getattr(data, field) is not None:
             setattr(m, field, getattr(data, field))
@@ -117,9 +125,12 @@ def update_meeting(meeting_id: int, data: MeetingUpdate, admin: User = Depends(r
 
 @router.delete("/{meeting_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_meeting(meeting_id: int, admin: User = Depends(require_staff)):
-    _get(meeting_id)
+    m = _get(meeting_id)
+    if m.date < today() and not _is_master(admin):  # 지난 모임을 지우면 출석 기록도 함께 사라집니다
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "지난 모임은 마스터만 삭제할 수 있습니다.")
     store.meetings.delete(meeting_id)
     store.attendances.delete_where(("meeting_id", "==", meeting_id))  # 출석 기록도 함께 삭제
+    invalidate_summary()
     for a in store.absences.where(("meeting_id", "==", meeting_id)):  # 불참 내역은 남기고 모임 연결만 해제
         store.absences.update(a.id, meeting_id=None)
 
@@ -151,7 +162,7 @@ def get_roster(meeting_id: int, admin: User = Depends(require_staff)):
 def save_attendance(meeting_id: int, data: AttendanceBulkIn, admin: User = Depends(require_staff)):
     """출석 일괄 저장. status 가 null 이면 기록을 지웁니다. 여러 번 저장해도 안전합니다."""
     m = _get(meeting_id)
-    if m.date < today() and admin.role not in ("admin", "owner"):  # 지난 모임의 출석 수정은 마스터 이상만
+    if m.date < today() and not _is_master(admin):  # 지난 모임의 출석 수정은 마스터 이상만
         raise HTTPException(status.HTTP_403_FORBIDDEN, "지난 모임의 출석은 마스터만 수정할 수 있습니다.")
 
     ids = [r.user_id for r in data.records]
@@ -175,6 +186,7 @@ def save_attendance(meeting_id: int, data: AttendanceBulkIn, admin: User = Depen
             checked_by=admin.id,
             checked_at=store.now(),
         )
+    invalidate_summary()
     return _roster(admin, meeting_id)
 
 
@@ -271,9 +283,22 @@ def meeting_book(meeting_id: int, user: User = Depends(get_current_user)):
     return MeetingBook(meeting=_book_meeting(m), rows=rows, prev=_book_meeting(prev_m), next=_book_meeting(next_m))
 
 
-@admin_router.get("/summary", response_model=AttendanceSummary)
-def attendance_summary(viewer: User = Depends(get_current_user)):
-    """회원별 출석·지각·결석 횟수 (오늘까지 열린 모임 기준)."""
+_SUMMARY_TTL = 30.0
+_summary_cache: tuple[float, int, dict[int, dict[str, int]]] | None = None
+
+
+def invalidate_summary() -> None:
+    global _summary_cache
+    _summary_cache = None
+
+
+def _summary_counts() -> tuple[int, dict[int, dict[str, int]]]:
+    """(오늘까지 열린 모임 수, 회원별 상태 횟수). 모든 출석·불참 문서를 읽으므로 잠깐 기억해 둡니다
+    (Firestore 무료 한도: 하루 읽기 5만 건). 출석을 저장하거나 모임을 지우면 바로 비웁니다."""
+    global _summary_cache
+    now = time.monotonic()
+    if _summary_cache and now - _summary_cache[0] < _SUMMARY_TTL:
+        return _summary_cache[1], _summary_cache[2]
     t = today()
     past = store.meetings.where(("date", "<=", t))
     past_ids = {m.id for m in past}
@@ -288,8 +313,17 @@ def attendance_summary(viewer: User = Depends(get_current_user)):
         for m in past:
             if m.date == a.absence_date and (a.user_id, m.id) not in recorded:
                 counts.setdefault(a.user_id, {})["absent"] = counts.get(a.user_id, {}).get("absent", 0) + 1
+    _summary_cache = (now, len(past), counts)
+    return len(past), counts
+
+
+# 출석률은 로그인한 모든 팀원이 볼 수 있습니다. (전화번호는 마스터에게만 보임)
+@attendance_router.get("/summary", response_model=AttendanceSummary)
+def attendance_summary(viewer: User = Depends(get_current_user)):
+    """회원별 출석·지각·결석 횟수 (오늘까지 열린 모임 기준)."""
+    total, counts = _summary_counts()
     return AttendanceSummary(
-        total_meetings=len(past),
+        total_meetings=total,
         members=[
             SummaryMember(
                 user_id=u.id,
@@ -302,3 +336,7 @@ def attendance_summary(viewer: User = Depends(get_current_user)):
             for u in _book_members()
         ],
     )
+
+
+# 예전 주소도 계속 동작하게 둡니다.
+admin_router.add_api_route("/summary", attendance_summary, methods=["GET"], response_model=AttendanceSummary)

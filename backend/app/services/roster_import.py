@@ -76,4 +76,7 @@ def import_attendance(data: dict, author_id: int, *, dry_run: bool = False) -> d
                 checked_by=author_id, checked_at=store.now(),
             )
             report["records"] += 1
+    from app.routers.meetings import invalidate_summary  # 출석 현황 기억값 비우기 (순환 import 피하려고 여기서 불러옴)
+
+    invalidate_summary()
     return report

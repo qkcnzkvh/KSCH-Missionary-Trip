@@ -1,3 +1,7 @@
+import logging
+import secrets
+
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -34,6 +38,18 @@ class Settings(BaseSettings):
     demo_admin_phone: str = ""
     demo_admin_password: str = ""
     demo_admin_name: str = "데모 관리자"
+
+    @model_validator(mode="after")
+    def _no_public_secret(self):
+        """저장소가 공개라 예시 비밀값('change-me')은 누구나 압니다. 운영(HTTPS)에서 이 값이 남아 있으면 그대로 쓰지 않고
+        실행할 때마다 새 무작위 값으로 바꿉니다. (로그인 쿠키를 위조할 수 없게 하는 안전장치. 이 경우 재시작 때마다 다시 로그인해야 하니
+        JWT_SECRET 을 꼭 설정하세요.)"""
+        if self.cookie_secure and (self.jwt_secret in ("", "change-me") or len(self.jwt_secret) < 16):
+            logging.getLogger("uvicorn.error").error(
+                "JWT_SECRET 이 설정되지 않았거나 너무 짧습니다. 임시 무작위 값을 사용합니다. 환경변수 JWT_SECRET 을 긴 랜덤 문자열로 설정하세요."
+            )
+            self.jwt_secret = secrets.token_urlsafe(48)
+        return self
 
     @property
     def demo_enabled(self) -> bool:

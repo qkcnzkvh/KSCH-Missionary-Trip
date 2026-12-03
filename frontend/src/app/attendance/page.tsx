@@ -13,7 +13,7 @@ export default function AttendanceSummaryPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api<AttendanceSummary>("/admin/attendance/summary")
+    api<AttendanceSummary>("/attendance/summary")
       .then(setData)
       .catch((e) => setError(e.message));
   }, []);

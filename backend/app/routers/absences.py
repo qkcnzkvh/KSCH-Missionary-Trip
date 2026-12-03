@@ -8,6 +8,7 @@ from app.core.clock import today
 from app.core.deps import can_view_phone, get_current_user, require_staff
 from app.db import store
 from app.db.users import User
+from app.routers.meetings import invalidate_summary
 from app.schemas.absence import AbsenceCreate, AbsenceOut, AdminAbsenceOut, PendingCount
 
 # 제출·내 내역·취소: 로그인한 팀원(본인 것만) / 전체 조회·확인: 관리자
@@ -74,6 +75,7 @@ def submit_absence(data: AbsenceCreate, user: User = Depends(get_current_user)):
         confirmed_at=None,
         created_at=store.now(),
     )
+    invalidate_summary()
     return _out(a, _meeting_titles([a]))
 
 
@@ -94,6 +96,7 @@ def cancel_absence(absence_id: int, user: User = Depends(get_current_user)):
         raise HTTPException(status.HTTP_409_CONFLICT, "관리자가 이미 확인한 불참은 취소할 수 없습니다.")
     store.absences.delete(absence_id)
     store.absence_keys.delete(f"{a.user_id}_{a.absence_date.isoformat()}")
+    invalidate_summary()
 
 
 # 주의: /{absence_id}/confirm 보다 먼저 선언

@@ -78,6 +78,16 @@ def _auto_title() -> str:
     return f"{base} ({n})"
 
 
+def _allocate_number(tag) -> int:
+    """번호를 트랜잭션 카운터로 받아서, 두 사람이 동시에 올려도 같은 번호가 나오지 않게 합니다.
+    (카운터는 이미 올라온 자료의 가장 큰 번호보다 작게 시작하지 않도록 맞춥니다.)"""
+    floor = _next_number(tag.name)
+    n = store.next_id(f"edu_tag_{tag.id}")
+    while n < floor:
+        n = store.next_id(f"edu_tag_{tag.id}")
+    return n
+
+
 def _next_number(tag_name: str) -> int:
     """그 태그로 만든 자료 중 가장 큰 번호 + 1 (중간 자료를 지워도 번호가 겹치지 않게)."""
     nums = [p.tag_no for p in store.education_posts.where(("tag", "==", tag_name)) if getattr(p, "tag_no", None)]
@@ -209,7 +219,7 @@ async def create_post(
         tag = store.education_tags.get(tag_id)
         if tag is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "태그를 찾을 수 없습니다.")
-    tag_no = _next_number(tag.name) if tag else None
+    tag_no = _allocate_number(tag) if tag else None
     if not title:
         title = f"{tag.name} {tag_no}" if tag else _auto_title()
     if len(title) > 100:

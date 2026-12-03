@@ -21,5 +21,8 @@ COPY --from=web /web/.next/standalone ./web
 COPY --from=web /web/.next/static ./web/.next/static
 COPY --from=web /web/public ./web/public
 COPY start.sh ./
+# 보안: 서버를 root 가 아닌 일반 사용자로 실행합니다. (프로그램에 결함이 있어도 컨테이너 전체 권한을 주지 않기 위함)
+RUN useradd --system --uid 10001 --home-dir /app app && chown -R app:app /app
+USER app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 COOKIE_SECURE=true
 CMD ["sh", "start.sh"]

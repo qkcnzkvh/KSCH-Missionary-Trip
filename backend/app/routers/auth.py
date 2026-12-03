@@ -1,12 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from app.core import ratelimit
 from app.core.config import settings
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, user_from_request
 from app.core.security import (
     DUMMY_HASH,
-    COOKIE_NAME,
     clear_auth_cookie,
-    decode_access_token,
     hash_password,
     set_auth_cookie,
     verify_password,
@@ -62,7 +60,7 @@ def login(data: LoginIn, response: Response):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "비활성화된 계정입니다. 관리자에게 문의하세요.")
 
     ratelimit.reset(data.phone)
-    set_auth_cookie(response, user.id)
+    set_auth_cookie(response, user.id, getattr(user, "token_version", 0))
     return user
 
 
@@ -81,10 +79,7 @@ def me(user: User = Depends(get_current_user)):
 def session(request: Request):
     """화면이 처음 열릴 때 로그인 여부를 확인하는 용도. 로그인하지 않았으면 오류(401) 대신 null 을 돌려줘
     브라우저 콘솔에 빨간 오류가 남지 않게 합니다. 권한이 필요한 API 는 계속 401 을 돌려줍니다."""
-    token = request.cookies.get(COOKIE_NAME)
-    user_id = decode_access_token(token) if token else None
-    user = user_repo.get(user_id) if user_id else None
-    return user if user is not None and user.status == "active" else None
+    return user_from_request(request)
 
 
 @router.get("/demo")

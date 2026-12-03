@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BellIcon, ChevronRightIcon } from "@/components/Icons";
+import PageTransition from "@/components/PageTransition";
 import { LoadingText } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -22,7 +23,7 @@ function fallbackBack(pathname: string): string {
   if (pathname.startsWith("/admin/ministries")) return "/ministries";
   if (pathname.startsWith("/ministries")) return "/ministries";
   if (pathname.startsWith("/admin")) return "/me";
-  if (pathname.startsWith("/absences") || pathname.startsWith("/attendance-book")) return "/me";
+  if (pathname.startsWith("/absences") || pathname.startsWith("/attendance")) return "/me";
   return "/";
 }
 
@@ -85,9 +86,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   };
   const adminItems = ADMIN_NAV_ITEMS.filter((i) => !i.masterOnly || isMaster(user));
   const sideItems = [...NAV_ITEMS, ...(isStaff(user) ? adminItems : []), PROFILE_ITEM];
-  // 모바일 하단 탭: 내 정보 · 공지 · 홈 · 교육 · 사역 (PC 사이드바는 기존 순서 유지)
+  // 모바일 하단 탭: 내 정보 · 공지 · 홈 · 교육 · 사역 (출석은 내 정보 화면의 메뉴에서, PC 사이드바에는 모두 표시)
   const byHref = (h: string) => NAV_ITEMS.find((i) => i.href === h)!;
-  const tabItems = [PROFILE_ITEM, byHref("/notices"), byHref("/"), ...NAV_ITEMS.filter((i) => i.href !== "/" && i.href !== "/notices")];
+  const tabItems = [PROFILE_ITEM, byHref("/notices"), byHref("/"), ...NAV_ITEMS.filter((i) => !["/", "/notices", "/attendance"].includes(i.href))];
 
   return (
     <div className="min-h-screen md:flex">
@@ -152,8 +153,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         </header>
 
-        <main id="main" className="px-5 pb-28 pt-2 md:px-0 md:pb-8">
-          {children}
+        <main id="main" className="overflow-x-clip px-5 pb-28 pt-2 md:px-0 md:pb-8">
+          <PageTransition>{children}</PageTransition>
         </main>
       </div>
 

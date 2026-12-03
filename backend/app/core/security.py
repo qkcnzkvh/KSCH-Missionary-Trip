@@ -25,24 +25,26 @@ def verify_password(password: str, password_hash: str) -> bool:
 DUMMY_HASH = hash_password("dummy-password-for-timing")
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: int, version: int = 0) -> str:
     exp = datetime.now(timezone.utc) + timedelta(days=settings.access_token_days)
-    return jwt.encode({"sub": str(user_id), "exp": exp}, settings.jwt_secret, algorithm=ALGORITHM)
+    # tv: 비밀번호를 바꿀 때마다 올라가는 번호. 번호가 다른 예전 토큰은 쓸 수 없습니다.
+    return jwt.encode({"sub": str(user_id), "tv": version, "exp": exp}, settings.jwt_secret, algorithm=ALGORITHM)
 
 
-def decode_access_token(token: str) -> int | None:
+def decode_access_token(token: str) -> tuple[int, int] | None:
+    """(회원 ID, 토큰 버전). 'tv' 가 없는 예전 토큰은 버전 0 으로 봅니다."""
     try:
         payload = jwt.decode(token, settings.jwt_secret, algorithms=[ALGORITHM])
-        return int(payload["sub"])
-    except (jwt.PyJWTError, KeyError, ValueError):
+        return int(payload["sub"]), int(payload.get("tv", 0))
+    except (jwt.PyJWTError, KeyError, ValueError, TypeError):
         return None
 
 
-def set_auth_cookie(response: Response, user_id: int) -> None:
+def set_auth_cookie(response: Response, user_id: int, version: int = 0) -> None:
     # httpOnly: JS 에서 읽을 수 없음(XSS 방어) / SameSite=Lax: 타 사이트 요청에 쿠키 미전송(CSRF 방어)
     response.set_cookie(
         COOKIE_NAME,
-        create_access_token(user_id),
+        create_access_token(user_id, version),
         httponly=True,
         samesite="lax",
         secure=settings.cookie_secure,

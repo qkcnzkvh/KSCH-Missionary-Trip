@@ -5,13 +5,24 @@ from app.db import users as user_repo
 from app.db.users import User
 
 
+def user_from_request(request: Request) -> User | None:
+    """쿠키 토큰이 유효하고 비밀번호 변경 이후에 발급된 것이며 계정이 활성일 때만 회원을 돌려줍니다."""
+    token = request.cookies.get(COOKIE_NAME)
+    decoded = decode_access_token(token) if token else None
+    if decoded is None:
+        return None
+    user_id, version = decoded
+    user = user_repo.get(user_id)
+    if user is None or user.status != "active" or getattr(user, "token_version", 0) != version:
+        return None
+    return user
+
+
 def get_current_user(request: Request) -> User:
     """쿠키의 토큰으로 로그인 사용자를 확인합니다. 매 요청마다 DB 상태를 확인하므로
     관리자가 비활성화한 계정은 즉시 차단됩니다."""
-    token = request.cookies.get(COOKIE_NAME)
-    user_id = decode_access_token(token) if token else None
-    user = user_repo.get(user_id) if user_id else None
-    if user is None or user.status != "active":
+    user = user_from_request(request)
+    if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "로그인이 필요합니다.")
     return user
 

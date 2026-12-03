@@ -41,6 +41,7 @@ export default function MePage() {
       </div>
 
       <Card className="mt-5 py-1">
+        <ListRow href="/attendance" title="출석 현황" sub="팀원별 출석률과 출석부" />
         <ListRow href="/absences" title="불참 사유 제출·내역" sub="참석하지 못하는 날짜를 미리 알려 주세요" />
       </Card>
 
