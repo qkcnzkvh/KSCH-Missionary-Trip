@@ -34,8 +34,8 @@ export default function MinistryScriptPage() {
   }, [id]);
 
   const back = (
-    <Link href={`/ministries/${id}/storyboard`} className="inline-flex min-h-11 items-center text-sm font-bold text-brand">
-      ← 스토리보드로 돌아가기
+    <Link href={`/ministries/${id}`} className="inline-flex min-h-11 items-center text-sm font-bold text-brand">
+      ← 사역으로 돌아가기
     </Link>
   );
 

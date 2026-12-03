@@ -8,7 +8,8 @@ import { api, del } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { usePageTitle } from "@/lib/hooks";
 import type { MinistryDetail } from "@/lib/ministries";
-import { hasStoryboard } from "@/lib/storyboard";
+import Storyboard from "@/components/Storyboard";
+import { findStoryboard } from "@/lib/storyboard";
 import { isStaff } from "@/lib/roles";
 
 export default function MinistryDetailPage() {
@@ -48,18 +49,23 @@ export default function MinistryDetailPage() {
     );
   }
 
+  const board = findStoryboard(item.title);
+
   return (
     <div>
       <h1 className="pt-2 text-[24px] font-bold leading-snug break-words">{item.title}</h1>
       <p className="mt-2 text-base text-taupe break-words">{item.summary}</p>
 
-      {hasStoryboard(item.title) && (
-        <Link
-          href={`/ministries/${item.id}/storyboard`}
-          className="mt-5 flex min-h-12 items-center justify-center rounded-full bg-brand px-5 text-base font-bold text-white"
-        >
-          스토리보드로 보기
-        </Link>
+      {/* 스토리보드가 있는 사역은 설명보다 먼저 스토리보드를 보여 줍니다. */}
+      {board && (
+        <div className="mt-5">
+          <Storyboard
+            scenes={board.scenes}
+            showSay={board.showSay}
+            imageOnly={board.imageOnly}
+            scriptHref={`/ministries/${item.id}/storyboard/script`}
+          />
+        </div>
       )}
 
       <Card className="mt-5">
