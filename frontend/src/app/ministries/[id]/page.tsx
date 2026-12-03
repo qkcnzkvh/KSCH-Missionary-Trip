@@ -8,6 +8,7 @@ import { api, del } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { usePageTitle } from "@/lib/hooks";
 import type { MinistryDetail } from "@/lib/ministries";
+import { hasStoryboard } from "@/lib/storyboard";
 import { isStaff } from "@/lib/roles";
 
 export default function MinistryDetailPage() {
@@ -51,6 +52,15 @@ export default function MinistryDetailPage() {
     <div>
       <h1 className="pt-2 text-[24px] font-bold leading-snug break-words">{item.title}</h1>
       <p className="mt-2 text-base text-taupe break-words">{item.summary}</p>
+
+      {hasStoryboard(item.title) && (
+        <Link
+          href={`/ministries/${item.id}/storyboard`}
+          className="mt-5 flex min-h-12 items-center justify-center rounded-full bg-brand px-5 text-base font-bold text-white"
+        >
+          스토리보드로 보기
+        </Link>
+      )}
 
       <Card className="mt-5">
         {item.description ? (
