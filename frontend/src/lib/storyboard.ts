@@ -30,9 +30,9 @@ export type Storyboard = {
 const CROWN: Storyboard = { name: "왕관 만들기", showSay: false, imageOnly: true, scenes: SCENES_A };
 const LOOK: Storyboard = { name: "하나님의 시선", showSay: true, imageOnly: true, scenes: SCENES_B };
 
-// 사역 제목으로 알맞은 스토리보드를 찾습니다. 제목에 '어린이사역 B' 가 들어가면 B, 그 밖에 '어린이' 가 들어가면 A.
+// 사역 제목으로 알맞은 스토리보드를 찾습니다. 제목에 "어린이" 뒤로 B 가 들어가면(예: 어린이사역 B, 어린이 사역 - B) B, 그 밖에 '어린이' 가 들어가면 A.
 export function findStoryboard(ministryTitle: string): Storyboard | null {
-  if (/어린이\s*사역\s*B/i.test(ministryTitle)) return LOOK;
+  if (/어린이.*B/i.test(ministryTitle)) return LOOK;
   if (ministryTitle.includes("어린이")) return CROWN;
   return null;
 }
