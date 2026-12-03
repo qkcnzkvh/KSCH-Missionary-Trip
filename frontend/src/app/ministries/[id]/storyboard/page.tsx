@@ -54,7 +54,7 @@ export default function MinistryStoryboardPage() {
       {back}
       <h1 className="text-[22px] font-bold leading-snug break-words">{board.name} 스토리보드</h1>
       <p className="mb-4 mt-1 text-sm text-taupe">화살표를 누르거나 옆으로 밀어서 장면을 넘겨 보세요.</p>
-      <Storyboard scenes={board.scenes} showSay={board.showSay} scriptHref={`/ministries/${id}/storyboard/script`} />
+      <Storyboard scenes={board.scenes} showSay={board.showSay} imageOnly={board.imageOnly} scriptHref={`/ministries/${id}/storyboard/script`} />
     </div>
   );
 }

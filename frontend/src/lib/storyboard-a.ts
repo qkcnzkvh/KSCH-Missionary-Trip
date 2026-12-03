@@ -8,7 +8,7 @@ export const SCENES_A: Scene[] = [
     image: "/storyboard/cut-1.webp",
     alt: "진행자가 아이들에게 손을 흔들며 인사하는 장면",
     blocks: [
-      { k: "act", t: "-- 앞 순서 활동 끝 --" },
+      { k: "act", t: "-- 앞 순서 활동 끝 --", top: true },
       { k: "say", who: "진행 멘트", t: "안녕하세요~ 여러분! 하나님의 시선으로 잘 보셨나요?" },
     ],
   },
