@@ -1,13 +1,19 @@
 # 교회 선교팀 통합 관리 웹 서비스
 
-교회 선교팀의 공지·모임·출석·오늘의 선교(교육 자료)를 한 곳에서 관리하는 모바일 우선 웹 서비스입니다. 화면은 한국어입니다.
-Next.js + FastAPI + Firestore로 만들었고 무료 요금제(Render, Firestore Spark)만으로 운영합니다.
+공지·모임·출석·오늘의 선교(교육 자료)를 한 곳에서 관리하는 모바일 우선 웹 서비스입니다. 화면은 한국어입니다.
+
+![Next.js](https://img.shields.io/badge/Next.js-frontend-000000?logo=nextdotjs&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
+![Firestore](https://img.shields.io/badge/Firestore-DB-FFCA28?logo=firebase&logoColor=black)
+![Render](https://img.shields.io/badge/Render-무료%20배포%20완료-46E3B7)
 
 > 이 저장소는 코드와 구조만 공개합니다. 실제 팀원 정보·출석 기록·비밀키는 포함하지 않으며, 로컬 실행 시에는 가상의 데모 데이터가 만들어집니다.
 
-설계는 [DESIGN.md](DESIGN.md) 참고. 현재 상태: **Render(무료) 배포 완료**
+## 목차
 
-전체 구조와 진행 내용을 그림으로 보기: [프로젝트 개요 (HTML)](https://htmlpreview.github.io/?https://github.com/qkcnzkvh/KSCH-Missionary-Trip/blob/main/docs/overview.html) · 배포 방법: [DEPLOY.md](DEPLOY.md)
+[실행](#실행-방법-docker-필요) · [데이터베이스](#데이터베이스-firebase-firestore) · [계정과 등급](#계정) · [디자인](#디자인-기준) · [테스트](#테스트) · [구조](#구조) · [보안](#보안공개-시-주의)
+
+문서: [설계(DESIGN.md)](DESIGN.md) · [배포(DEPLOY.md)](DEPLOY.md) · [프로젝트 개요 (HTML)](https://htmlpreview.github.io/?https://github.com/qkcnzkvh/KSCH-Missionary-Trip/blob/main/docs/overview.html)
 
 ## 실행 방법 (Docker 필요)
 
@@ -16,13 +22,14 @@ cp .env.example .env      # 최초 1회 (JWT_SECRET, ADMIN_PASSWORD 는 꼭 바�
 docker compose up --build
 ```
 
-- 프론트엔드: http://localhost:3000
-- 백엔드 API 문서: http://localhost:8001/docs
-- 상태 확인: http://localhost:8001/api/v1/health
+| 용도 | 주소 |
+|---|---|
+| 프론트엔드 | http://localhost:3000 |
+| 백엔드 API 문서 | http://localhost:8001/docs |
+| 상태 확인 | http://localhost:8001/api/v1/health |
 
-(호스트 포트 8001 사용: 8000은 다른 프로그램과 충돌할 수 있어 변경. 컨테이너 내부 포트는 8000)
-
-종료: `docker compose down`
+- 호스트 포트는 8001입니다. (8000은 다른 프로그램과 충돌할 수 있어 변경, 컨테이너 내부 포트는 8000)
+- 종료: `docker compose down`
 
 ## 데이터베이스 (Firebase Firestore)
 
