@@ -113,7 +113,7 @@ export default function AttendanceBookPage() {
             <li>출 = 출석</li>
             <li>지 = 지각</li>
             <li>결 = 결석</li>
-            <li>– = 기록 없음</li>
+            <li>– = 출석 체크 전</li>
             <li className="col-span-2">점이 있으면 사유가 있어요</li>
           </ul>
 

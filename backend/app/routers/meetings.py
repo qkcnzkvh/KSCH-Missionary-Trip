@@ -213,10 +213,12 @@ def _records(meeting_ids: list[int]) -> dict[tuple[int, int], object]:
     return out
 
 
-def _cell(rec, submitted: str | None) -> tuple[str | None, str | None]:
-    """출석 체크 기록이 우선이고, 기록이 없을 때 불참 사유가 제출돼 있으면 결석으로 처리합니다."""
+def _cell(rec, submitted: str | None, checked: bool = False) -> tuple[str | None, str | None]:
+    """한 칸의 상태. 출석 체크 기록(출석·지각·결석)이 항상 우선입니다.
+    기록이 없을 때: 불참 사유가 제출돼 있으면 결석, 출석 체크가 끝난 모임(checked)이면 사유 없는 결석,
+    아직 아무도 체크하지 않은 모임이면 미기록(None)입니다."""
     reasons = [r for r in ((rec.note if rec else None), submitted) if r]
-    status_ = rec.status if rec else ("absent" if submitted else None)
+    status_ = rec.status if rec else ("absent" if (submitted or checked) else None)
     return status_, " / ".join(dict.fromkeys(reasons)) or None
 
 
@@ -236,11 +238,12 @@ def attendance_book(user: User = Depends(get_current_user)):
 
     records = _records([m.id for m in meetings])
     absences = _submitted_reasons(list({m.date for m in meetings}))
+    checked = {mid for (mid, _uid) in records}  # 기록이 하나라도 있는 모임 = 출석 체크가 진행된 모임
     rows = []
     for u in _book_members():
         cells = []
         for m in meetings:
-            status_, reason = _cell(records.get((m.id, u.id)), absences.get((u.id, m.date)))
+            status_, reason = _cell(records.get((m.id, u.id)), absences.get((u.id, m.date)), m.id in checked)
             cells.append(BookCell(status=status_, reason=reason))
         rows.append(BookRow(user_id=u.id, name=u.name, cells=cells))
     return AttendanceBook(meetings=[BookMeeting(id=m.id, title=m.title, date=m.date) for m in meetings], rows=rows)
@@ -278,14 +281,14 @@ def meeting_book(meeting_id: int, user: User = Depends(get_current_user)):
     absences = {a.user_id: a.reason for a in store.absences.where(("absence_date", "==", m.date))}
     rows = []
     for u in _book_members():
-        status_, reason = _cell(records.get(u.id), absences.get(u.id))
+        status_, reason = _cell(records.get(u.id), absences.get(u.id), bool(records))
         rows.append(MeetingBookRow(user_id=u.id, name=u.name, status=status_, reason=reason))
     prev_m, next_m = _neighbors(m)
     return MeetingBook(meeting=_book_meeting(m), rows=rows, prev=_book_meeting(prev_m), next=_book_meeting(next_m))
 
 
 _SUMMARY_TTL = 30.0
-_summary_cache: tuple[float, int, dict[int, dict[str, int]]] | None = None
+_summary_cache: tuple[float, int, dict[int, dict[str, int]], set[int]] | None = None
 
 
 def invalidate_summary() -> None:
@@ -293,13 +296,15 @@ def invalidate_summary() -> None:
     _summary_cache = None
 
 
-def _summary_counts() -> tuple[int, dict[int, dict[str, int]]]:
-    """(오늘까지 열린 모임 수, 회원별 상태 횟수). 모든 출석·불참 문서를 읽으므로 잠깐 기억해 둡니다
-    (Firestore 무료 한도: 하루 읽기 5만 건). 출석을 저장하거나 모임을 지우면 바로 비웁니다."""
+def _summary() -> tuple[int, dict[int, dict[str, int]], set[int]]:
+    """(오늘까지 열린 모임 수, 회원별 상태 횟수, 출석 체크가 진행된 모임 id). 모든 출석·불참 문서를 읽으므로 잠깐 기억해 둡니다
+    (Firestore 무료 한도: 하루 읽기 5만 건). 출석을 저장하거나 모임을 지우면 바로 비웁니다.
+    결석 = 출석 체크 결석 + (기록 없이 불참 사유를 낸 날) + (출석 체크가 끝난 모임에서 기록이 없는 팀원).
+    출석 체크가 끝난 모임 = 기록이 하나라도 있는 모임. 아직 아무도 체크하지 않은 모임은 결석이 아니라 미기록입니다."""
     global _summary_cache
     now = time.monotonic()
     if _summary_cache and now - _summary_cache[0] < _SUMMARY_TTL:
-        return _summary_cache[1], _summary_cache[2]
+        return _summary_cache[1], _summary_cache[2], _summary_cache[3]
     t = today()
     past = store.meetings.where(("date", "<=", t))
     past_ids = {m.id for m in past}
@@ -309,13 +314,29 @@ def _summary_counts() -> tuple[int, dict[int, dict[str, int]]]:
         if a.meeting_id in past_ids:
             counts.setdefault(a.user_id, {})[a.status] = counts.get(a.user_id, {}).get(a.status, 0) + 1
             recorded.add((a.user_id, a.meeting_id))
-    # 출석 기록이 없는데 그 날짜에 불참 사유를 제출했다면 결석으로 집계
-    for a in store.absences.where(("absence_date", "<=", t)):
+    checked = {mid for (_uid, mid) in recorded}
+    marked_absent = set()  # 기록 없이 결석으로 처리한 (회원, 모임)
+
+    def add_absent(uid: int, mid: int) -> None:
+        if (uid, mid) in recorded or (uid, mid) in marked_absent:
+            return
+        marked_absent.add((uid, mid))
+        counts.setdefault(uid, {})["absent"] = counts.get(uid, {}).get("absent", 0) + 1
+
+    for a in store.absences.where(("absence_date", "<=", t)):  # 불참 사유를 낸 날
         for m in past:
-            if m.date == a.absence_date and (a.user_id, m.id) not in recorded:
-                counts.setdefault(a.user_id, {})["absent"] = counts.get(a.user_id, {}).get("absent", 0) + 1
-    _summary_cache = (now, len(past), counts)
-    return len(past), counts
+            if m.date == a.absence_date:
+                add_absent(a.user_id, m.id)
+    for u in _book_members():  # 체크가 끝난 모임인데 기록이 없는 팀원
+        for mid in checked:
+            add_absent(u.id, mid)
+    _summary_cache = (now, len(past), counts, checked)
+    return len(past), counts, checked
+
+
+def _summary_counts() -> tuple[int, dict[int, dict[str, int]]]:
+    total, counts, _ = _summary()
+    return total, counts
 
 
 # 출석률은 로그인한 모든 팀원이 볼 수 있습니다. (전화번호는 마스터에게만 보임)
@@ -346,16 +367,17 @@ admin_router.add_api_route("/summary", attendance_summary, methods=["GET"], resp
 @attendance_router.get("/summary/{user_id}/absences", response_model=list[AbsenceDay])
 def member_absences(user_id: int, viewer: User = Depends(get_current_user)):
     """출석 현황에서 결석 횟수를 눌렀을 때: 그 팀원이 언제(어느 모임) 결석했는지와 사유. 최근 날짜가 위.
-    결석 횟수 집계와 같은 기준입니다 (출석 체크 결석 + 기록이 없는데 불참 사유를 제출한 날)."""
+    결석 횟수 집계와 같은 기준입니다 (출석 체크 결석 + 불참 사유를 낸 날 + 체크가 끝난 모임의 기록 없음)."""
     if user_id not in {u.id for u in _book_members()}:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "팀원을 찾을 수 없습니다.")
     t = today()
     past = {m.id: m for m in store.meetings.where(("date", "<=", t))}
     records = {a.meeting_id: a for a in store.attendances.where(("user_id", "==", user_id)) if a.meeting_id in past}
     submitted = {a.absence_date: a.reason for a in store.absences.where(("user_id", "==", user_id)) if a.absence_date <= t}
+    _, _, checked = _summary()
     out = []
     for m in past.values():
-        status_, reason = _cell(records.get(m.id), submitted.get(m.date))
+        status_, reason = _cell(records.get(m.id), submitted.get(m.date), m.id in checked)
         if status_ == "absent":
             out.append(AbsenceDay(date=m.date, title=m.title, reason=reason))
     out.sort(key=lambda x: x.date, reverse=True)

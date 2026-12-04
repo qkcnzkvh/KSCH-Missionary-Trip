@@ -68,3 +68,26 @@ def test_submitted_absence_counts_as_absent_and_navigation(admin, make_member):
 
     # 날짜 이동: 이전/다음 모임
     assert book["next"]["id"] == m2["id"] and other["prev"]["id"] == m1["id"] and other["next"] is None
+
+
+def test_unrecorded_in_checked_meeting_counts_as_absent_but_late_does_not(admin, make_member):
+    """출석 체크가 진행된 모임에서 기록이 없는 팀원은 사유 없는 결석, 지각은 지각 그대로, 체크 전 모임은 미기록."""
+    from tests.conftest import API as A
+    late, silent = make_member(), make_member()
+    late.patch(f"{A}/users/me", json={"name": f"지각자{late.user_id}"})
+    silent.patch(f"{A}/users/me", json={"name": f"무기록{silent.user_id}"})
+    checked = admin.post(f"{A}/meetings", json={"title": f"{TEST_NOTICE_PREFIX} 체크됨", "date": "2000-06-04", "start_time": "10:00"}).json()
+    untouched = admin.post(f"{A}/meetings", json={"title": f"{TEST_NOTICE_PREFIX} 체크전", "date": "2000-06-11", "start_time": "10:00"}).json()
+    admin.put(f"{A}/meetings/{checked['id']}/attendance", json={"records": [{"user_id": late.user_id, "status": "late"}]})
+
+    rows = {x["name"]: x for x in silent.get(f"{A}/attendance/meeting/{checked['id']}").json()["rows"]}
+    assert rows[f"지각자{late.user_id}"]["status"] == "late"  # 지각은 결석이 아님
+    assert rows[f"무기록{silent.user_id}"]["status"] == "absent" and rows[f"무기록{silent.user_id}"]["reason"] is None
+    rows2 = {x["name"]: x for x in silent.get(f"{A}/attendance/meeting/{untouched['id']}").json()["rows"]}
+    assert rows2[f"무기록{silent.user_id}"]["status"] is None  # 아직 아무도 체크하지 않은 모임은 미기록
+
+    summary = {m["user_id"]: m for m in silent.get(f"{A}/attendance/summary").json()["members"]}
+    assert summary[late.user_id]["late"] == 1
+    assert summary[silent.user_id]["absent"] >= 1 and summary[silent.user_id]["late"] == 0
+    days = silent.get(f"{A}/attendance/summary/{silent.user_id}/absences").json()
+    assert any(d["title"].endswith("체크됨") and d["reason"] is None for d in days)

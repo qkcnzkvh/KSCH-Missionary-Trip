@@ -122,7 +122,7 @@ def test_admin_summary(admin, make_member):
 
     data = admin.get(f"{API}/admin/attendance/summary").json()
     row = next(x for x in data["members"] if x["user_id"] == m.user_id)
-    assert (row["present"], row["late"], row["absent"]) == (1, 1, 0)
+    assert (row["present"], row["late"]) == (1, 1)  # 지각은 결석으로 세지 않음
     assert data["total_meetings"] >= 2
 
 
