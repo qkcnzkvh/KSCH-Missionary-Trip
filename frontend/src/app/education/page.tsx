@@ -2,10 +2,11 @@
 
 import { isStaff } from "@/lib/roles";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { PlusIcon } from "@/components/Icons";
-import { Card, LoadingText, Message } from "@/components/ui";
+import { Card, Message, Skeleton } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useCached } from "@/lib/cache";
 import { useAuth } from "@/lib/auth";
 import { photoUrl, type EducationCategory, type EducationSummary } from "@/lib/education";
 import { relativeDay } from "@/lib/format";
@@ -14,19 +15,11 @@ import { usePageTitle } from "@/lib/hooks";
 export default function EducationPage() {
   usePageTitle("오늘의 선교");
   const { user } = useAuth();
-  const [items, setItems] = useState<EducationSummary[] | null>(null);
-  const [cats, setCats] = useState<EducationCategory[] | null>(null);
+  // 목록과 분류를 동시에 받고, 상세 화면과 같은 캐시를 씁니다 (상세에서 돌아와도 다시 받지 않음)
+  const { data: items, error: e1 } = useCached("/education", () => api<EducationSummary[]>("/education"));
+  const { data: cats, error: e2 } = useCached("/education/tags", () => api<EducationCategory[]>("/education/tags"));
   const [open, setOpen] = useState<Set<string>>(new Set());
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    api<EducationSummary[]>("/education")
-      .then(setItems)
-      .catch((e) => setError(e.message));
-    api<EducationCategory[]>("/education/tags")
-      .then(setCats)
-      .catch((e) => setError(e.message));
-  }, []);
+  const error = (e1 ?? e2)?.message ?? null;
 
   const toggle = (key: string) =>
     setOpen((prev) => {
@@ -65,7 +58,14 @@ export default function EducationPage() {
           <Message tone="error">{error}</Message>
         </div>
       )}
-      {(items === null || cats === null) && !error && <LoadingText />}
+      {(items === undefined || cats === undefined) && !error && (
+        <div className="mt-5 space-y-3" role="status">
+          <span className="sr-only">불러오는 중</span>
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-14 rounded-card" />
+          ))}
+        </div>
+      )}
       {items && cats && items.length === 0 && cats.length === 0 && (
         <Card className="mt-5 py-10 text-center text-sm text-taupe">등록된 글이 없습니다.</Card>
       )}
@@ -103,7 +103,7 @@ export default function EducationPage() {
                             {p.cover_photo_id && (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
-                                src={photoUrl(p.cover_photo_id)}
+                                src={photoUrl(p.cover_photo_id, 400)}
                                 alt=""
                                 width={400}
                                 height={300}

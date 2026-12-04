@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Button, Card, LoadingText, Message } from "@/components/ui";
+import { useState } from "react";
+import { Button, Card, Message, SkeletonDetail } from "@/components/ui";
 import { api, del } from "@/lib/api";
+import { useCached } from "@/lib/cache";
 import { useAuth } from "@/lib/auth";
 import { usePageTitle } from "@/lib/hooks";
 import type { MinistryDetail } from "@/lib/ministries";
@@ -16,15 +17,10 @@ export default function MinistryDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();
-  const [item, setItem] = useState<MinistryDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data: item, error: loadError } = useCached(`/ministries/${id}`, () => api<MinistryDetail>(`/ministries/${id}`));
+  const [actionError, setError] = useState<string | null>(null);
+  const error = actionError ?? loadError?.message ?? null;
   usePageTitle(item?.title ?? "사역");
-
-  useEffect(() => {
-    api<MinistryDetail>(`/ministries/${id}`)
-      .then(setItem)
-      .catch((e) => setError(e.message));
-  }, [id]);
 
   async function remove() {
     if (!confirm("이 사역을 삭제할까요? 되돌릴 수 없습니다.")) return;
@@ -45,7 +41,7 @@ export default function MinistryDetailPage() {
         </Link>
       </div>
     ) : (
-      <LoadingText />
+      <SkeletonDetail />
     );
   }
 

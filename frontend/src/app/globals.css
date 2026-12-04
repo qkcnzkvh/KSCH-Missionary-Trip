@@ -40,3 +40,17 @@ label {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* 로딩 스켈레톤: 은은하게 깜빡이는 뼈대 (동작 줄이기 설정이면 멈춤) */
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.skeleton {
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

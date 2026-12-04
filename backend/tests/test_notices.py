@@ -147,3 +147,22 @@ def test_can_drag_a_notice_above_a_pinned_one(admin, make_member):
     after = [n["id"] for n in admin.get(f"{API}/notices").json()]
     assert pos(after, plain["id"]) < pos(after, pinned["id"])  # 일반 공지를 고정 공지 위로 옮겼고 저장됨
     assert [n["id"] for n in make_member().get(f"{API}/notices").json()] == after  # 팀원 화면도 같음
+
+
+def test_home_bundle_matches_separate_endpoints(admin, make_member):
+    """홈 묶음 조회는 개별 조회 결과와 같아야 합니다."""
+    c = make_member()
+    _create(admin, "홈묶음")
+    home = c.get(f"{API}/home")
+    assert home.status_code == 200
+    body = home.json()
+    assert body["notices"] == c.get(f"{API}/notices?limit=3").json()
+    assert body["upcoming"] == c.get(f"{API}/meetings?scope=upcoming&limit=200").json()
+    assert body["past"] == c.get(f"{API}/meetings?scope=past&limit=200").json()
+    assert body["unread_count"] == c.get(f"{API}/notices/unread-count").json()["count"]
+
+
+def test_home_requires_login():
+    from tests.conftest import new_client
+
+    assert new_client().get(f"{API}/home").status_code == 401

@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { ChevronRightIcon, PlusIcon } from "@/components/Icons";
-import { Card, LoadingText, Message } from "@/components/ui";
+import { Card, Message, SkeletonList } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useCached } from "@/lib/cache";
 import { useAuth } from "@/lib/auth";
 import { usePageTitle } from "@/lib/hooks";
 import type { MinistrySummary } from "@/lib/ministries";
@@ -13,14 +13,8 @@ import { isStaff } from "@/lib/roles";
 export default function MinistriesPage() {
   usePageTitle("사역");
   const { user } = useAuth();
-  const [items, setItems] = useState<MinistrySummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    api<MinistrySummary[]>("/ministries")
-      .then(setItems)
-      .catch((e) => setError(e.message));
-  }, []);
+  const { data: items, error: loadError } = useCached("/ministries", () => api<MinistrySummary[]>("/ministries"));
+  const error = loadError?.message ?? null;
 
   return (
     <div>
@@ -42,7 +36,11 @@ export default function MinistriesPage() {
           <Message tone="error">{error}</Message>
         </div>
       )}
-      {items === null && !error && <LoadingText />}
+      {items === undefined && !error && (
+        <div className="mt-5">
+          <SkeletonList rows={3} />
+        </div>
+      )}
       {items && items.length === 0 && (
         <Card className="mt-5 py-10 text-center text-sm text-taupe">등록된 사역이 없습니다.</Card>
       )}

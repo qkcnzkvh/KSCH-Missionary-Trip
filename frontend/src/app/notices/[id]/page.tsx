@@ -3,10 +3,11 @@
 import { isStaff } from "@/lib/roles";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PinIcon } from "@/components/Icons";
-import { Button, Card, LoadingText, Message } from "@/components/ui";
+import { Button, Card, Message, SkeletonDetail } from "@/components/ui";
 import { api, del, post } from "@/lib/api";
+import { useCached } from "@/lib/cache";
 import { useAuth } from "@/lib/auth";
 import { usePageTitle } from "@/lib/hooks";
 import { formatDateTime } from "@/lib/format";
@@ -16,31 +17,25 @@ export default function NoticeDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();
-  const [notice, setNotice] = useState<NoticeDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data: notice, error: loadError, mutate } = useCached(`/notices/${id}`, () => api<NoticeDetail>(`/notices/${id}`));
+  const [actionError, setError] = useState<string | null>(null);
+  const error = actionError ?? loadError?.message ?? null;
+  const marked = useRef<string | null>(null);
   usePageTitle(notice?.title ?? "공지사항");
 
+  // 화면을 열면 확인 처리 (이미 읽은 공지는 건너뜀, 같은 공지는 한 번만 보냄)
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const n = await api<NoticeDetail>(`/notices/${id}`);
-        if (cancelled) return;
-        setNotice(n);
-        // 화면을 열면 확인 처리 (이미 읽은 공지는 건너뜀)
-        if (!n.is_read) {
-          await post(`/notices/${id}/read`);
-          notifyNoticesChanged();
-          if (!cancelled) setNotice({ ...n, is_read: true });
-        }
-      } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "불러오기 실패");
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
+    if (!notice || notice.is_read || marked.current === id) return;
+    marked.current = id;
+    post(`/notices/${id}/read`)
+      .then(() => {
+        notifyNoticesChanged();
+        mutate({ ...notice, is_read: true });
+      })
+      .catch(() => {
+        marked.current = null;
+      });
+  }, [notice, id, mutate]);
 
   async function remove() {
     if (!confirm("이 공지를 삭제할까요? 확인 기록도 함께 삭제되며 되돌릴 수 없습니다.")) return;
@@ -65,7 +60,7 @@ export default function NoticeDetailPage() {
       </div>
     );
   }
-  if (!notice) return <LoadingText />;
+  if (!notice) return <SkeletonDetail />;
 
   const edited = notice.updated_at !== notice.created_at;
 

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 
@@ -175,21 +175,24 @@ def list_posts(user: User = Depends(get_current_user)):
 
 # 사진 파일: 주소를 알아도 로그인하지 않으면 볼 수 없습니다.
 @router.get("/photos/{photo_id}")
-def get_photo(photo_id: int, user: User = Depends(get_current_user)):
+def get_photo(photo_id: int, request: Request, w: int | None = None, user: User = Depends(get_current_user)):
+    """w=400 이면 목록용 작은 사진. 사진 내용은 한 번 올리면 바뀌지 않으므로 브라우저가 1년 보관하고, 다시 물으면 304 로 답합니다."""
+    if w is not None and w not in photo_service.THUMB_WIDTHS:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "지원하지 않는 크기입니다.")
+    etag = f'"p{photo_id}-{w or 0}"'
+    headers = {"Cache-Control": "private, max-age=31536000, immutable", "ETag": etag, "X-Content-Type-Options": "nosniff"}
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=headers)
     ph = store.education_photos.get(photo_id)
     if ph is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "사진을 찾을 수 없습니다.")
     try:
-        data = photo_service.read_file(ph.file_name)
+        data = photo_service.read_thumbnail(ph.file_name, w) if w else photo_service.read_file(ph.file_name)
     except ValueError:
         data = None
     if data is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "사진을 찾을 수 없습니다.")
-    return Response(
-        data,
-        media_type=ph.content_type,
-        headers={"Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff"},
-    )
+    return Response(data, media_type="image/webp" if w else ph.content_type, headers=headers)
 
 
 @router.get("/{post_id}", response_model=EducationDetail)

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 from fastapi.responses import Response
 
 from app.core.deps import get_current_user, require_staff
@@ -47,7 +47,11 @@ def list_ministries(user: User = Depends(get_current_user)):
 
 # 컷 이미지 파일: 주소를 알아도 로그인하지 않으면 볼 수 없습니다. ('/{ministry_id}' 보다 먼저 선언해야 합니다)
 @router.get("/cuts/{cut_id}")
-def get_cut_image(cut_id: int, user: User = Depends(get_current_user)):
+def get_cut_image(cut_id: int, request: Request, user: User = Depends(get_current_user)):
+    etag = f'"c{cut_id}"'  # 컷 이미지 내용은 올린 뒤 바뀌지 않으므로 오래 보관하고 304 로 확인합니다
+    headers = {"Cache-Control": "private, max-age=31536000, immutable", "ETag": etag, "X-Content-Type-Options": "nosniff"}
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=headers)
     c = store.ministry_cuts.get(cut_id)
     if c is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "이미지를 찾을 수 없습니다.")
@@ -60,7 +64,7 @@ def get_cut_image(cut_id: int, user: User = Depends(get_current_user)):
     return Response(
         data,
         media_type=c.content_type,
-        headers={"Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff"},
+        headers=headers,
     )
 
 

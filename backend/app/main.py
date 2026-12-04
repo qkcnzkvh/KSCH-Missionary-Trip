@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.routers import absences, admin_users, auth, education, health, meetings, ministries, notices, users
+from app.routers import absences, admin_users, auth, education, health, home, meetings, ministries, notices, users
 from app.services.seed import ensure_admin, ensure_demo, ensure_demo_admin
 
 
@@ -31,3 +31,4 @@ app.include_router(absences.admin_router, prefix="/api/v1")
 app.include_router(education.router, prefix="/api/v1")
 app.include_router(education.admin_router, prefix="/api/v1")
 app.include_router(ministries.router, prefix="/api/v1")
+app.include_router(home.router, prefix="/api/v1")

@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ClockIcon, PinIcon, PlaceIcon, PlusIcon } from "@/components/Icons";
 import MonthCalendar from "@/components/MonthCalendar";
-import { Badge, Card, ListRow, LoadingText, SectionTitle } from "@/components/ui";
+import { Badge, Card, ListRow, SectionTitle, Skeleton, SkeletonList } from "@/components/ui";
 import { api } from "@/lib/api";
+import { setCached, useCached } from "@/lib/cache";
 import { useAuth } from "@/lib/auth";
 import { dDay, formatMeetingDate, formatMeetingTime, relativeDay } from "@/lib/format";
 import { usePageTitle } from "@/lib/hooks";
@@ -14,25 +15,22 @@ import type { NoticeSummary } from "@/lib/notices";
 import { isStaff } from "@/lib/roles";
 
 // 홈 = 다음 모임 → 달력(날짜를 누르면 그 날짜의 모임) → 공지사항
+type Home = { notices: NoticeSummary[]; upcoming: Meeting[]; past: Meeting[]; unread_count: number };
+
 export default function HomePage() {
   usePageTitle("홈");
   const { user } = useAuth();
-  const [notices, setNotices] = useState<NoticeSummary[] | null>(null);
-  const [upcoming, setUpcoming] = useState<Meeting[] | null>(null);
-  const [past, setPast] = useState<Meeting[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
 
-  useEffect(() => {
-    api<NoticeSummary[]>("/notices?limit=3")
-      .then(setNotices)
-      .catch(() => setNotices([]));
-    api<Meeting[]>("/meetings?scope=upcoming&limit=200")
-      .then(setUpcoming)
-      .catch(() => setUpcoming([]));
-    api<Meeting[]>("/meetings?scope=past&limit=200") // 지난 모임도 달력에 표시 (출석부·사유 확인용)
-      .then(setPast)
-      .catch(() => setPast([]));
-  }, []);
+  // 최근 공지·예정 모임·지난 모임(달력에 표시, 출석부·사유 확인용)·안 읽은 공지 수를 요청 한 번으로 받습니다.
+  const { data: home } = useCached("/home", async () => {
+    const h = await api<Home>("/home");
+    setCached("/notices/unread-count", { count: h.unread_count }); // 상단 벨 배지도 같은 응답으로 갱신
+    return h;
+  });
+  const notices = home?.notices ?? null;
+  const upcoming = home?.upcoming ?? null;
+  const past = useMemo(() => home?.past ?? [], [home]);
 
   const marked = useMemo(() => new Set([...(upcoming ?? []), ...past].map((m) => m.date)), [upcoming, past]);
   // 날짜를 눌렀을 때만 그 날짜의 모임을 보여줍니다.
@@ -48,7 +46,7 @@ export default function HomePage() {
     <div>
       {/* 1. 다음 모임 */}
       {upcoming === null ? (
-        <LoadingText />
+        <Skeleton className="mt-2 h-[132px] rounded-card" />
       ) : next ? (
         <Link href={`/meetings/${next.id}`} className="mt-2 block">
           <Card tone="brand">
@@ -114,7 +112,7 @@ export default function HomePage() {
       {/* 3. 공지사항 */}
       <SectionTitle title="공지사항" href="/notices" />
       {notices === null ? (
-        <LoadingText />
+        <SkeletonList rows={3} />
       ) : notices.length === 0 ? (
         <Card className="py-8 text-center text-sm text-taupe">등록된 공지사항이 없습니다.</Card>
       ) : (

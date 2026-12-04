@@ -254,6 +254,49 @@ export function LoadingText() {
   return <p className="py-10 text-center text-sm text-taupe">불러오는 중…</p>;
 }
 
+// 불러오는 동안 실제 화면과 같은 모양의 뼈대를 보여 줘서, 데이터가 도착해도 화면이 덜컥 움직이지 않게 합니다.
+// '동작 줄이기'를 켠 기기에서는 깜빡임 없이 정지된 회색 막대로 보입니다. (globals.css 의 .skeleton)
+export function Skeleton({ className = "" }: { className?: string }) {
+  return <div aria-hidden="true" className={`skeleton rounded-lg bg-sand/40 ${className}`} />;
+}
+
+export function SkeletonList({ rows = 3, label = "불러오는 중" }: { rows?: number; label?: string }) {
+  return (
+    <Card className="divide-y divide-sand/30 py-1" >
+      <span role="status" className="sr-only">
+        {label}
+      </span>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex min-h-[68px] items-center gap-3 px-1 py-3">
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-3.5 w-1/2" />
+          </div>
+          <Skeleton className="h-6 w-14 rounded-full" />
+        </div>
+      ))}
+    </Card>
+  );
+}
+
+export function SkeletonDetail({ label = "불러오는 중" }: { label?: string }) {
+  return (
+    <div className="pt-4">
+      <span role="status" className="sr-only">
+        {label}
+      </span>
+      <Skeleton className="h-7 w-2/3" />
+      <Skeleton className="mt-3 h-4 w-1/3" />
+      <Card className="mt-5 space-y-3">
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-5/6" />
+        <Skeleton className="h-4 w-2/3" />
+      </Card>
+    </div>
+  );
+}
+
 export function ComingSoon({ title }: { title: string }) {
   return (
     <div className="pt-4">

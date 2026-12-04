@@ -2,11 +2,12 @@
 
 import { isStaff } from "@/lib/roles";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { PinIcon, PlusIcon } from "@/components/Icons";
 import SortableNotices from "@/components/SortableNotices";
-import { Badge, Card, ListRow, LoadingText, Message } from "@/components/ui";
+import { Badge, Card, ListRow, Message, SkeletonList } from "@/components/ui";
 import { api, put } from "@/lib/api";
+import { useCached } from "@/lib/cache";
 import { useAuth } from "@/lib/auth";
 import { usePageTitle } from "@/lib/hooks";
 import { relativeDay } from "@/lib/format";
@@ -15,30 +16,23 @@ import type { NoticeSummary } from "@/lib/notices";
 export default function NoticesPage() {
   usePageTitle("공지사항");
   const { user } = useAuth();
-  const [items, setItems] = useState<NoticeSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data: items, error: loadError, reload, mutate } = useCached("/notices", () => api<NoticeSummary[]>("/notices"));
+  const [actionError, setActionError] = useState<string | null>(null);
+  const error = actionError ?? loadError?.message ?? null;
   const [saving, setSaving] = useState(false);
-
-  const load = () =>
-    api<NoticeSummary[]>("/notices")
-      .then(setItems)
-      .catch((e) => setError(e.message));
-
-  useEffect(() => {
-    load();
-  }, []);
+  const setError = setActionError;
 
   // 끌어서 놓으면 화면을 먼저 바꾸고 서버에 저장합니다. 실패하면 원래 순서로 되돌립니다.
   async function reorder(next: NoticeSummary[]) {
     const before = items;
-    setItems(next);
+    mutate(next);
     setError(null);
     setSaving(true);
     try {
       await put("/admin/notices/order", { ids: next.map((n) => n.id) });
-      await load(); // 서버에 저장된 최종 순서를 다시 받아 옵니다
+      reload(); // 서버에 저장된 최종 순서를 다시 받아 옵니다 (put 성공 시 캐시는 이미 오래됨 처리)
     } catch (e) {
-      setItems(before);
+      if (before) mutate(before);
       setError(e instanceof Error ? e.message : "순서를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
     } finally {
       setSaving(false);
@@ -76,7 +70,11 @@ export default function NoticesPage() {
         </div>
       )}
 
-      {items === null && !error && <LoadingText />}
+      {items === undefined && !error && (
+        <div className="mt-5">
+          <SkeletonList rows={5} />
+        </div>
+      )}
 
       {items && items.length === 0 && (
         <Card className="mt-5 py-10 text-center text-sm text-taupe">등록된 공지사항이 없습니다.</Card>

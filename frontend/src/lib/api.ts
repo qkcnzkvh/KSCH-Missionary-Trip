@@ -1,3 +1,5 @@
+import { invalidateAll } from "@/lib/cache";
+
 // 백엔드 API 호출 공통 함수. 모든 요청은 /api/v1 아래로 보내며 쿠키를 함께 전송합니다.
 export class ApiError extends Error {
   constructor(
@@ -18,6 +20,8 @@ function errorMessage(body: unknown, status: number): string {
   return `요청 실패 (${status})`;
 }
 
+const isWrite = (method?: string) => !!method && method.toUpperCase() !== "GET";
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api/v1${path}`, {
     credentials: "include",
@@ -28,6 +32,8 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     const body = await res.json().catch(() => ({}));
     throw new ApiError(errorMessage(body, res.status), res.status);
   }
+  // 데이터를 바꾸는 요청이 성공하면 캐시된 조회 결과는 더 이상 믿을 수 없으니 새로 받게 합니다.
+  if (isWrite(init?.method)) invalidateAll();
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
@@ -39,6 +45,7 @@ export async function upload<T>(path: string, form: FormData, method: "POST" | "
     const body = await res.json().catch(() => ({}));
     throw new ApiError(errorMessage(body, res.status), res.status);
   }
+  invalidateAll();
   return res.json() as Promise<T>;
 }
 

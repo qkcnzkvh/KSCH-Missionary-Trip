@@ -3,10 +3,11 @@
 import { isMaster, isStaff } from "@/lib/roles";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ClockIcon, PlaceIcon } from "@/components/Icons";
-import { Badge, Button, Card, ListRow, LoadingText, Message } from "@/components/ui";
+import { Badge, Button, Card, ListRow, Message, SkeletonDetail } from "@/components/ui";
 import { api, del } from "@/lib/api";
+import { useCached } from "@/lib/cache";
 import { useAuth } from "@/lib/auth";
 import { dDay, formatMeetingDate, formatMeetingTime } from "@/lib/format";
 import { usePageTitle } from "@/lib/hooks";
@@ -18,25 +19,15 @@ export default function MeetingDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();
-  const [meeting, setMeeting] = useState<Meeting | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [day, setDay] = useState<DayBook | null>(null);
+  const { data: meeting, error: loadError } = useCached(`/meetings/${id}`, () => api<Meeting>(`/meetings/${id}`));
+  const [actionError, setError] = useState<string | null>(null);
+  const error = actionError ?? loadError?.message ?? null;
   usePageTitle(meeting?.title ?? "모임");
-
-  useEffect(() => {
-    api<Meeting>(`/meetings/${id}`)
-      .then(setMeeting)
-      .catch((e) => setError(e.message));
-  }, [id]);
 
   // 날짜가 지난 모임은 출석 현황을 바로 보여줍니다 (D-day 가 없으면 지난 모임)
   const isPast = !!meeting && dDay(meeting.date) === null;
-  useEffect(() => {
-    if (!isPast) return;
-    api<DayBook>(`/attendance/meeting/${id}`)
-      .then(setDay)
-      .catch(() => setDay(null));
-  }, [id, isPast]);
+  const { data: dayData } = useCached(`/attendance/meeting/${id}`, () => api<DayBook>(`/attendance/meeting/${id}`), { enabled: isPast });
+  const day = dayData ?? null;
 
   async function remove() {
     if (!confirm("이 모임을 삭제할까요? 출석 기록도 함께 삭제되며 되돌릴 수 없습니다.")) return;
@@ -58,7 +49,7 @@ export default function MeetingDetailPage() {
       </div>
     );
   }
-  if (!meeting) return <LoadingText />;
+  if (!meeting) return <SkeletonDetail />;
 
   const d = dDay(meeting.date);
 

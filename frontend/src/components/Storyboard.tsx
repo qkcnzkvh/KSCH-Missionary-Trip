@@ -15,7 +15,7 @@ function ScenePage({ scene, index, total, showSay, imageOnly }: { scene: Scene; 
     // 컷 이미지만: 바탕(회색빛 흰색)은 multiply 로 앱 배경색(cream)과 맞춥니다.
     return (
       <div className="overflow-hidden rounded-card bg-cream shadow-card">
-        <img src={scene.image} alt={scene.alt} className="block h-auto w-full mix-blend-multiply" decoding="async" />
+        <img src={scene.image} alt={scene.alt} className="block h-auto w-full mix-blend-multiply" decoding="async" loading={index === 0 ? "eager" : "lazy"} />
       </div>
     );
   }
@@ -45,7 +45,7 @@ function ScenePage({ scene, index, total, showSay, imageOnly }: { scene: Scene; 
 
       <div className="overflow-hidden rounded-md bg-cream">
         {/* 이미지 바탕(회색빛 흰색)을 multiply 로 섞어 앱 배경색(cream)과 맞춥니다. 검은 선·노란 왕관·검은 커튼은 그대로 보입니다. */}
-        <img src={scene.image} alt={scene.alt} className="block h-auto w-full mix-blend-multiply" decoding="async" />
+        <img src={scene.image} alt={scene.alt} className="block h-auto w-full mix-blend-multiply" decoding="async" loading={index === 0 ? "eager" : "lazy"} />
       </div>
 
       {/* 대사: 말풍선 없이 글씨만 */}

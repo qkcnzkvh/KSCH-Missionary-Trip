@@ -3,11 +3,12 @@
 import { isStaff } from "@/lib/roles";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ChevronRightIcon } from "@/components/Icons";
 import PhotoViewer from "@/components/PhotoViewer";
-import { Button, LoadingText, Message } from "@/components/ui";
+import { Button, Message, SkeletonDetail } from "@/components/ui";
 import { api, del } from "@/lib/api";
+import { useCached } from "@/lib/cache";
 import { useAuth } from "@/lib/auth";
 import { photoUrl, type EducationCategory, type EducationDetail, type EducationSummary } from "@/lib/education";
 import { formatDateTime } from "@/lib/format";
@@ -17,18 +18,15 @@ export default function EducationDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();
-  const [post, setPost] = useState<EducationDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data: post, error: loadError } = useCached(`/education/${id}`, () => api<EducationDetail>(`/education/${id}`));
+  const [actionError, setError] = useState<string | null>(null);
+  const error = actionError ?? loadError?.message ?? null;
   const [viewer, setViewer] = useState<number | null>(null);
-  const [all, setAll] = useState<EducationSummary[] | null>(null);
-  const [cats, setCats] = useState<EducationCategory[] | null>(null);
   usePageTitle(post?.title ?? "오늘의 선교");
 
-  // 같은 분류 안에서 이전·다음 자료로 넘어가기 위해 목록과 분류를 가져옵니다.
-  useEffect(() => {
-    api<EducationSummary[]>("/education").then(setAll).catch(() => setAll(null));
-    api<EducationCategory[]>("/education/tags").then(setCats).catch(() => setCats(null));
-  }, []);
+  // 같은 분류 안에서 이전·다음 자료로 넘어가기 위해 목록과 분류를 가져옵니다. (목록 화면과 같은 캐시라 보통 이미 있음)
+  const { data: all = null } = useCached("/education", () => api<EducationSummary[]>("/education"));
+  const { data: cats = null } = useCached("/education/tags", () => api<EducationCategory[]>("/education/tags"));
 
   // 올린 순서(오래된 것 → 최근 것)로 늘어놓고, 같은 분류의 자료만 남깁니다. 분류가 없거나 지워진 자료는 '분류 없음'끼리.
   const nav = useMemo(() => {
@@ -42,12 +40,6 @@ export default function EducationDetailPage() {
     if (i < 0) return null;
     return { prev: group[i - 1] ?? null, next: group[i + 1] ?? null, pos: i + 1, total: group.length };
   }, [post, all, cats]);
-
-  useEffect(() => {
-    api<EducationDetail>(`/education/${id}`)
-      .then(setPost)
-      .catch((e) => setError(e.message));
-  }, [id]);
 
   async function remove() {
     if (!confirm("이 글을 삭제할까요? 사진과 확인 기록이 모두 삭제되며 되돌릴 수 없습니다.")) return;
@@ -68,7 +60,7 @@ export default function EducationDetailPage() {
         </Link>
       </div>
     ) : (
-      <LoadingText />
+      <SkeletonDetail />
     );
   }
 

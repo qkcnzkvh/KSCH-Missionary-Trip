@@ -9,7 +9,9 @@
 """
 import io
 import re
+import threading
 import uuid
+from collections import OrderedDict
 from dataclasses import dataclass
 
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -94,8 +96,77 @@ def check_name(name: str) -> str:
     return name
 
 
+# 사진은 Firestore 에서 읽을 때 (정보 1번 + 내용 조각 N번) 왕복이 여러 번이라 느립니다.
+# 파일 이름은 업로드마다 새로 만든 무작위 값이라 내용이 바뀌지 않으므로, 서버 메모리에 크기 한도까지 보관해 재사용합니다.
+_CACHE_LIMIT = 80 * 1024 * 1024
+_cache: "OrderedDict[str, bytes]" = OrderedDict()
+_cache_size = 0
+_cache_lock = threading.Lock()
+
+
+def _cache_get(key: str) -> bytes | None:
+    with _cache_lock:
+        data = _cache.get(key)
+        if data is not None:
+            _cache.move_to_end(key)
+        return data
+
+
+def _cache_put(key: str, data: bytes) -> None:
+    global _cache_size
+    if len(data) > _CACHE_LIMIT // 4:
+        return
+    with _cache_lock:
+        if key in _cache:
+            _cache_size -= len(_cache.pop(key))
+        _cache[key] = data
+        _cache_size += len(data)
+        while _cache_size > _CACHE_LIMIT and _cache:
+            _, old = _cache.popitem(last=False)
+            _cache_size -= len(old)
+
+
+def _cache_drop(name: str) -> None:
+    global _cache_size
+    with _cache_lock:
+        for k in [k for k in _cache if k == name or k.startswith(name + "@")]:
+            _cache_size -= len(_cache.pop(k))
+
+
 def read_file(name: str) -> bytes | None:
-    return blobs.read(check_name(name))
+    name = check_name(name)
+    data = _cache_get(name)
+    if data is None:
+        data = blobs.read(name)
+        if data is not None:
+            _cache_put(name, data)
+    return data
+
+
+THUMB_WIDTHS = (400,)
+
+
+def read_thumbnail(name: str, width: int) -> bytes | None:
+    """목록에 쓰는 작은 사진(WebP). 원본을 줄여 만들고 메모리에 보관합니다 (원본 수백 KB → 수십 KB)."""
+    name = check_name(name)
+    key = f"{name}@{width}"
+    cached = _cache_get(key)
+    if cached is not None:
+        return cached
+    raw = read_file(name)
+    if raw is None:
+        return None
+    try:
+        with Image.open(io.BytesIO(raw)) as im:
+            img = im.copy()
+        img.thumbnail((width, width * 4))
+        out = io.BytesIO()
+        img.save(out, "WEBP", quality=80)
+        data = out.getvalue()
+    except (UnidentifiedImageError, OSError, ValueError):
+        return None
+    _cache_put(key, data)
+    return data
 
 
 def file_exists(name: str) -> bool:
@@ -105,6 +176,7 @@ def file_exists(name: str) -> bool:
 def delete_files(names: list[str]) -> None:
     for n in names:
         try:
+            _cache_drop(n)
             blobs.delete(check_name(n))
         except ValueError:
             pass

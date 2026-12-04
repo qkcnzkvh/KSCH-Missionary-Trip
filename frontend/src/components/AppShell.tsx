@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { BellIcon, ChevronRightIcon } from "@/components/Icons";
 import PageTransition from "@/components/PageTransition";
 import SplashScreen from "@/components/SplashScreen";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { prefetch, useCached } from "@/lib/cache";
 import { ADMIN_NAV_ITEMS, NAV_ITEMS, PROFILE_ITEM, PUBLIC_PATHS } from "@/lib/nav";
 import { NOTICES_CHANGED } from "@/lib/notices";
 import { isMaster, isStaff } from "@/lib/roles";
@@ -32,19 +33,33 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading } = useAuth();
-  const [unread, setUnread] = useState(0);
 
-  // 안 읽은 공지 수: 화면을 이동할 때, 그리고 공지가 바뀌었다는 알림을 받을 때 갱신
+  // 안 읽은 공지 수: 화면을 옮길 때마다 서버에 묻지 않고 캐시를 씁니다. (30초가 지났거나 공지·읽음이 바뀌면 새로 받음)
+  // 공지 작성·읽음 처리는 저장 요청이 성공하는 순간 캐시가 오래됨으로 바뀌어 자동으로 새로 받습니다.
+  const { data: unreadData, reload: reloadUnread } = useCached(
+    "/notices/unread-count",
+    () => api<{ count: number }>("/notices/unread-count"),
+    { enabled: !!user },
+  );
+  const unread = unreadData?.count ?? 0;
+  useEffect(() => {
+    window.addEventListener(NOTICES_CHANGED, reloadUnread);
+    return () => window.removeEventListener(NOTICES_CHANGED, reloadUnread);
+  });
+
+  // 로그인 직후 한가한 때 하단 탭의 주요 화면 데이터를 미리 받아 둡니다 → 탭을 눌렀을 때 바로 보임
   useEffect(() => {
     if (!user) return;
-    const load = () =>
-      api<{ count: number }>("/notices/unread-count")
-        .then((r) => setUnread(r.count))
-        .catch(() => setUnread(0));
-    load();
-    window.addEventListener(NOTICES_CHANGED, load);
-    return () => window.removeEventListener(NOTICES_CHANGED, load);
-  }, [user, pathname]);
+    const warm = () => {
+      prefetch("/notices", () => api("/notices"));
+      prefetch("/education", () => api("/education"));
+      prefetch("/education/tags", () => api("/education/tags"));
+      prefetch("/ministries", () => api("/ministries"));
+    };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(warm, { timeout: 4000 });
+    else setTimeout(warm, 1500);
+  }, [user]);
 
   const isPublic = PUBLIC_PATHS.includes(pathname);
   // 홈에 모임(달력)이 합쳐졌으므로 모임 상세 화면에서도 홈 탭을 강조합니다.
