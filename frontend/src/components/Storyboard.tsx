@@ -189,7 +189,7 @@ export default function Storyboard({
     <div>
       {nav}
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-sand/40" aria-hidden>
-        <div className="h-full rounded-full bg-brand transition-[width] duration-300" style={{ width: `${((cur + 1) / total) * 100}%` }} />
+        <div className="h-full w-full origin-left rounded-full bg-brand transition-transform duration-300" style={{ transform: `scaleX(${(cur + 1) / total})` }} />
       </div>
       <div
         ref={box}

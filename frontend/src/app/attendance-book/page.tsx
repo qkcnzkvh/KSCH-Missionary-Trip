@@ -109,7 +109,13 @@ export default function AttendanceBookPage() {
             </div>
           </Card>
 
-          <p className="mt-3 text-sm text-taupe">출 = 출석 · 지 = 지각 · 결 = 결석 · – = 기록 없음 · 점이 있으면 사유가 있어요</p>
+          <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-0.5 text-sm text-taupe">
+            <li>출 = 출석</li>
+            <li>지 = 지각</li>
+            <li>결 = 결석</li>
+            <li>– = 기록 없음</li>
+            <li className="col-span-2">점이 있으면 사유가 있어요</li>
+          </ul>
 
           {sel && (
             <Card className="mt-4">

@@ -2,11 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+html,
+body {
+  overflow-x: clip; /* 가로로 흔들리지 않게 (hidden 은 스크롤 위치 고정을 깨므로 clip) */
+}
+
 body {
   @apply bg-cream text-brand-deep antialiased;
   font-size: 16px;
   line-height: 1.55;
-  -webkit-tap-highlight-color: rgba(137, 92, 55, 0.12);
+  -webkit-tap-highlight-color: theme("colors.brand.DEFAULT / 12%");
 }
 
 /* 더블탭 확대 방지 (핀치 확대는 허용) */
@@ -20,7 +25,7 @@ label {
 
 /* 키보드로 이동할 때만 보이는 포커스 표시 (마우스·터치 클릭에는 나타나지 않음) */
 :focus-visible {
-  outline: 2px solid #694b2b;
+  outline: 2px solid theme("colors.brand.dark");
   outline-offset: 2px;
   border-radius: 12px;
 }

@@ -71,7 +71,7 @@ export default function EducationPage() {
       )}
 
       <div className="mt-5 space-y-3">
-        {sections?.map((sec) => {
+        {sections?.map((sec, si) => {
           const isOpen = open.has(sec.key);
           const panelId = `edu-${sec.key.replace(/[^a-zA-Z0-9]/g, "")}-${sec.name.length}`;
           return (
@@ -97,7 +97,7 @@ export default function EducationPage() {
                     <p className="py-4 text-center text-sm text-taupe">아직 올라온 자료가 없어요.</p>
                   ) : (
                     <ul className="grid grid-cols-2 gap-3">
-                      {sec.posts.map((p) => (
+                      {sec.posts.map((p, pi) => (
                         <li key={p.id}>
                           <Link href={`/education/${p.id}`} className="block overflow-hidden rounded-card bg-cream">
                             {p.cover_photo_id && (
@@ -107,7 +107,8 @@ export default function EducationPage() {
                                 alt=""
                                 width={400}
                                 height={300}
-                                loading="lazy"
+                                loading={si === 0 && pi < 2 ? "eager" : "lazy"}
+                                fetchPriority={si === 0 && pi < 2 ? "high" : undefined}
                                 className="aspect-[4/3] w-full bg-cream object-cover"
                               />
                             )}

@@ -38,7 +38,7 @@ export default function NoticeForm({
       <Field label="제목" name="title" required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
       <TextArea label="내용" required rows={10} maxLength={10000} value={content} onChange={(e) => setContent(e.target.value)} />
       <label className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3.5 shadow-card">
-        <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} className="h-5 w-5 accent-[#895C37]" />
+        <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} className="h-5 w-5 accent-brand" />
         <span className="text-sm font-bold">상단에 고정</span>
         <span className="text-sm text-taupe">목록 맨 위에 표시합니다.</span>
       </label>
