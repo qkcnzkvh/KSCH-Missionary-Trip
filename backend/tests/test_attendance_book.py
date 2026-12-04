@@ -91,3 +91,22 @@ def test_unrecorded_in_checked_meeting_counts_as_absent_but_late_does_not(admin,
     assert summary[silent.user_id]["absent"] >= 1 and summary[silent.user_id]["late"] == 0
     days = silent.get(f"{A}/attendance/summary/{silent.user_id}/absences").json()
     assert any(d["title"].endswith("체크됨") and d["reason"] is None for d in days)
+
+
+def test_summary_has_no_unrecorded_and_excludes_today(admin, make_member):
+    """집계 대상은 오늘 이전 모임만이고, 팀원마다 출석+지각+결석 = 모임 수 (미기록이 남지 않음)."""
+    from app.core.clock import today
+    from tests.conftest import API as A
+
+    m = make_member()
+    s0 = m.get(f"{A}/attendance/summary").json()["total_meetings"]
+    admin.post(f"{A}/meetings", json={"title": f"{TEST_NOTICE_PREFIX} 오늘", "date": today().isoformat(), "start_time": "23:00"})
+    past = admin.post(f"{A}/meetings", json={"title": f"{TEST_NOTICE_PREFIX} 집계", "date": "2000-07-02", "start_time": "10:00"}).json()
+    admin.put(f"{A}/meetings/{past['id']}/attendance", json={"records": [{"user_id": m.user_id, "status": "present"}]})
+
+    from app.routers import meetings as mt
+    mt.invalidate_summary()
+    data = m.get(f"{A}/attendance/summary").json()
+    assert data["total_meetings"] == s0 + 1  # 오늘 모임은 늘리지 않고, 지난 모임만 늘어남
+    for row in data["members"]:
+        assert row["present"] + row["late"] + row["absent"] == data["total_meetings"]

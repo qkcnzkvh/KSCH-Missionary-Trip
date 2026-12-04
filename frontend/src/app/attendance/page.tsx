@@ -39,7 +39,7 @@ export default function AttendanceSummaryPage() {
   return (
     <div>
       <h1 className="pt-2 text-2xl font-bold">출석 현황</h1>
-      <p className="mt-1 text-sm text-taupe">오늘까지 열린 모임 {data.total_meetings}번 기준입니다. 지난 모임에서 출석 기록이 없으면 결석으로 계산하고, 출석률에도 반영됩니다. (오늘 모임은 출석 체크 전까지 미기록)</p>
+      <p className="mt-1 text-sm text-taupe">오늘 이전에 열린 모임 {data.total_meetings}번 기준입니다. 출석률 = (출석+지각) ÷ 전체 모임이고, 출석 기록이 없으면 결석으로 계산합니다. (오늘 모임은 내일부터 반영)</p>
 
       <Card className="mt-4 py-1">
         <ListRow href="/attendance-book" title="출석부 보기" sub="모임별 출석표와 불참 사유" />
@@ -48,7 +48,6 @@ export default function AttendanceSummaryPage() {
       <div className="mt-4 space-y-3">
         {data.members.map((m) => {
           const rate = attendanceRate(m.present, m.late, data.total_meetings);
-          const unrecorded = Math.max(data.total_meetings - m.present - m.late - m.absent, 0);
           return (
             <Card key={m.user_id}>
               <div className="flex items-baseline justify-between gap-2">
@@ -70,13 +69,12 @@ export default function AttendanceSummaryPage() {
                 <div className="w-12 text-right text-base font-bold tabular-nums">{rate}%</div>
               </div>
 
-              <dl className="mt-3 grid grid-cols-4 text-center">
+              <dl className="mt-3 grid grid-cols-3 text-center">
                 {(
                   [
                     [STATUS_LABEL.present, m.present],
                     [STATUS_LABEL.late, m.late],
                     [STATUS_LABEL.absent, m.absent],
-                    ["미기록", unrecorded],
                   ] as const
                 ).map(([label, n]) =>
                   label === STATUS_LABEL.absent && n > 0 ? (
