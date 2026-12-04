@@ -39,7 +39,7 @@ export default function AttendanceSummaryPage() {
   return (
     <div>
       <h1 className="pt-2 text-2xl font-bold">출석 현황</h1>
-      <p className="mt-1 text-sm text-taupe">오늘까지 열린 모임 {data.total_meetings}번 기준입니다. 출석 체크를 마친 모임에서 기록이 없으면 결석, 아직 체크하지 않은 모임은 미기록입니다.</p>
+      <p className="mt-1 text-sm text-taupe">오늘까지 열린 모임 {data.total_meetings}번 기준입니다. 지난 모임에서 출석 기록이 없으면 결석으로 계산하고, 출석률에도 반영됩니다. (오늘 모임은 출석 체크 전까지 미기록)</p>
 
       <Card className="mt-4 py-1">
         <ListRow href="/attendance-book" title="출석부 보기" sub="모임별 출석표와 불참 사유" />

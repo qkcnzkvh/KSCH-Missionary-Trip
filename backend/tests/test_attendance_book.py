@@ -71,7 +71,7 @@ def test_submitted_absence_counts_as_absent_and_navigation(admin, make_member):
 
 
 def test_unrecorded_in_checked_meeting_counts_as_absent_but_late_does_not(admin, make_member):
-    """출석 체크가 진행된 모임에서 기록이 없는 팀원은 사유 없는 결석, 지각은 지각 그대로, 체크 전 모임은 미기록."""
+    """지난 모임에서 기록이 없는 팀원은 사유 없는 결석(체크 전 모임도 포함), 지각은 지각 그대로."""
     from tests.conftest import API as A
     late, silent = make_member(), make_member()
     late.patch(f"{A}/users/me", json={"name": f"지각자{late.user_id}"})
@@ -84,7 +84,7 @@ def test_unrecorded_in_checked_meeting_counts_as_absent_but_late_does_not(admin,
     assert rows[f"지각자{late.user_id}"]["status"] == "late"  # 지각은 결석이 아님
     assert rows[f"무기록{silent.user_id}"]["status"] == "absent" and rows[f"무기록{silent.user_id}"]["reason"] is None
     rows2 = {x["name"]: x for x in silent.get(f"{A}/attendance/meeting/{untouched['id']}").json()["rows"]}
-    assert rows2[f"무기록{silent.user_id}"]["status"] is None  # 아직 아무도 체크하지 않은 모임은 미기록
+    assert rows2[f"무기록{silent.user_id}"]["status"] == "absent"  # 지난 모임은 아무도 체크하지 않았어도 미기록이 결석
 
     summary = {m["user_id"]: m for m in silent.get(f"{A}/attendance/summary").json()["members"]}
     assert summary[late.user_id]["late"] == 1

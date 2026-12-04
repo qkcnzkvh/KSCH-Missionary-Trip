@@ -127,7 +127,7 @@ export default function AttendanceCheckPage() {
       </Card>
 
       <div className="mt-4 flex items-center justify-between gap-3">
-        <p className="text-sm text-taupe">선택한 상태를 다시 누르면 미기록으로 돌아갑니다. 출석 체크를 저장한 모임에서 미기록으로 남은 팀원은 사유 없는 결석으로 집계됩니다.</p>
+        <p className="text-sm text-taupe">선택한 상태를 다시 누르면 미기록으로 돌아갑니다. 지난 모임에서 미기록으로 남은 팀원은 출석 체크를 저장하지 않았어도 사유 없는 결석으로 집계되어 출석률에 반영됩니다.</p>
         <button
           type="button"
           onClick={allPresent}

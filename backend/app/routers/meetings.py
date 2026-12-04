@@ -216,10 +216,17 @@ def _records(meeting_ids: list[int]) -> dict[tuple[int, int], object]:
 def _cell(rec, submitted: str | None, checked: bool = False) -> tuple[str | None, str | None]:
     """한 칸의 상태. 출석 체크 기록(출석·지각·결석)이 항상 우선입니다.
     기록이 없을 때: 불참 사유가 제출돼 있으면 결석, 출석 체크가 끝난 모임(checked)이면 사유 없는 결석,
-    아직 아무도 체크하지 않은 모임이면 미기록(None)입니다."""
+    그 밖에는 미기록(None)입니다. (호출하는 쪽이 '오늘 이전에 열린 모임'도 checked 로 넘기므로, 지난 모임의 미기록은 결석이 됩니다)"""
     reasons = [r for r in ((rec.note if rec else None), submitted) if r]
     status_ = rec.status if rec else ("absent" if (submitted or checked) else None)
     return status_, " / ".join(dict.fromkeys(reasons)) or None
+
+
+def _closed_ids(meetings: list, recorded: set[int]) -> set[int]:
+    """결석 판정이 끝난 모임: 오늘 이전에 열린 모임 전부 + (오늘 모임은) 출석 체크 기록이 하나라도 있는 모임.
+    이런 모임에서 기록이 없는 팀원은 결석입니다. 오늘 이후 모임과 아직 체크 전인 오늘 모임은 미기록으로 둡니다."""
+    t = today()
+    return {m.id for m in meetings if m.date < t} | {m.id for m in meetings if m.id in recorded}
 
 
 def _book_members() -> list:
@@ -238,7 +245,7 @@ def attendance_book(user: User = Depends(get_current_user)):
 
     records = _records([m.id for m in meetings])
     absences = _submitted_reasons(list({m.date for m in meetings}))
-    checked = {mid for (mid, _uid) in records}  # 기록이 하나라도 있는 모임 = 출석 체크가 진행된 모임
+    checked = _closed_ids(meetings, {mid for (mid, _uid) in records})
     rows = []
     for u in _book_members():
         cells = []
@@ -279,9 +286,10 @@ def meeting_book(meeting_id: int, user: User = Depends(get_current_user)):
     m = _get(meeting_id)
     records = {a.user_id: a for a in store.attendances.where(("meeting_id", "==", m.id))}
     absences = {a.user_id: a.reason for a in store.absences.where(("absence_date", "==", m.date))}
+    closed = m.id in _closed_ids([m], {m.id} if records else set())
     rows = []
     for u in _book_members():
-        status_, reason = _cell(records.get(u.id), absences.get(u.id), bool(records))
+        status_, reason = _cell(records.get(u.id), absences.get(u.id), closed)
         rows.append(MeetingBookRow(user_id=u.id, name=u.name, status=status_, reason=reason))
     prev_m, next_m = _neighbors(m)
     return MeetingBook(meeting=_book_meeting(m), rows=rows, prev=_book_meeting(prev_m), next=_book_meeting(next_m))
@@ -299,8 +307,8 @@ def invalidate_summary() -> None:
 def _summary() -> tuple[int, dict[int, dict[str, int]], set[int]]:
     """(오늘까지 열린 모임 수, 회원별 상태 횟수, 출석 체크가 진행된 모임 id). 모든 출석·불참 문서를 읽으므로 잠깐 기억해 둡니다
     (Firestore 무료 한도: 하루 읽기 5만 건). 출석을 저장하거나 모임을 지우면 바로 비웁니다.
-    결석 = 출석 체크 결석 + (기록 없이 불참 사유를 낸 날) + (출석 체크가 끝난 모임에서 기록이 없는 팀원).
-    출석 체크가 끝난 모임 = 기록이 하나라도 있는 모임. 아직 아무도 체크하지 않은 모임은 결석이 아니라 미기록입니다."""
+    결석 = 출석 체크 결석 + (기록 없이 불참 사유를 낸 날) + (결석 판정이 끝난 모임에서 기록이 없는 팀원).
+    결석 판정이 끝난 모임 = 오늘 이전에 열린 모임(미기록도 결석) + 기록이 하나라도 있는 오늘 모임."""
     global _summary_cache
     now = time.monotonic()
     if _summary_cache and now - _summary_cache[0] < _SUMMARY_TTL:
@@ -314,7 +322,7 @@ def _summary() -> tuple[int, dict[int, dict[str, int]], set[int]]:
         if a.meeting_id in past_ids:
             counts.setdefault(a.user_id, {})[a.status] = counts.get(a.user_id, {}).get(a.status, 0) + 1
             recorded.add((a.user_id, a.meeting_id))
-    checked = {mid for (_uid, mid) in recorded}
+    checked = _closed_ids(past, {mid for (_uid, mid) in recorded})
     marked_absent = set()  # 기록 없이 결석으로 처리한 (회원, 모임)
 
     def add_absent(uid: int, mid: int) -> None:
