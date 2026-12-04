@@ -39,7 +39,7 @@ export default function WeekStrip({
           >
             <span className={`text-sm font-semibold ${isToday ? "text-white" : "text-taupe"}`}>{DAYS[d.getDay()]}</span>
             <span className="text-base font-bold tabular-nums">{d.getDate()}</span>
-            <span aria-hidden="true" className={`text-[13px] font-bold leading-4 ${meetingId ? (isToday ? "text-white" : "text-brand") : "text-transparent"}`}>
+            <span aria-hidden="true" className={`text-sm font-bold leading-4 ${meetingId ? (isToday ? "text-white" : "text-brand") : "text-transparent"}`}>
               모임
             </span>
           </button>

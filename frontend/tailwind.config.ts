@@ -21,6 +21,8 @@ const config: Config = {
       fontFamily: {
         sans: ["var(--font-urbanist)", "var(--font-noto)", "system-ui", "sans-serif"],
       },
+      // 글자 크기 단계: 화면마다 임의 값을 쓰지 않고 이 이름만 씁니다 (본문 16px 기준, 14px 미만 금지).
+      fontSize: { note: "15px", lead: "19px", heading: "24px", display: "28px" },
       borderRadius: { card: "20px" },
       boxShadow: { card: "0 2px 12px rgba(83, 48, 28, 0.06)" },
     },

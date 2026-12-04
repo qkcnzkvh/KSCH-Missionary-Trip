@@ -69,7 +69,7 @@ export default function EducationDetailPage() {
       <Link href="/education" className="-ml-1 inline-flex min-h-11 items-center text-sm font-bold text-taupe">
         ← 오늘의 선교
       </Link>
-      <h1 className="mt-1 text-[24px] font-bold leading-snug break-words">{post.title}</h1>
+      <h1 className="mt-1 text-heading font-bold leading-snug break-words">{post.title}</h1>
       <div className="mt-1 text-sm text-taupe">{formatDateTime(post.created_at)}</div>
       {post.description && (
         <p className="mt-3 max-w-[65ch] whitespace-pre-wrap break-words text-base leading-relaxed">{post.description}</p>

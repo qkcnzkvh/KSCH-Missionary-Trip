@@ -61,7 +61,7 @@ export default function MinistryScriptPage() {
   return (
     <div>
       {back}
-      <h1 className="text-[22px] font-bold leading-snug break-words">{board.name} 전체 대본</h1>
+      <h1 className="text-heading font-bold leading-snug break-words">{board.name} 전체 대본</h1>
       <div className="mt-4 space-y-4">
         {registered && (
           <Card>
@@ -82,19 +82,19 @@ export default function MinistryScriptPage() {
                   if (b.k === "say")
                     return (
                       <div key={key}>
-                        {b.who && <div className="text-[13px] font-bold text-brand">{whoLabel(b.who)}</div>}
+                        {b.who && <div className="text-sm font-bold text-brand">{whoLabel(b.who)}</div>}
                         <p className="whitespace-pre-line break-keep text-base leading-relaxed">{b.t}</p>
                       </div>
                     );
                   if (b.k === "act")
                     return (
-                      <p key={key} className="whitespace-pre-line break-keep rounded-lg bg-cream px-3 py-2 text-[15px] leading-relaxed text-taupe">
+                      <p key={key} className="whitespace-pre-line break-keep rounded-lg bg-cream px-3 py-2 text-note leading-relaxed text-taupe">
                         {b.t}
                       </p>
                     );
                   return (
                     <div key={key}>
-                      <div className="text-[13px] font-bold text-brand">[팀원 역할]</div>
+                      <div className="text-sm font-bold text-brand">[팀원 역할]</div>
                       {b.t.map((line, li) => (
                         <p key={li} className="break-keep text-base leading-relaxed">
                           {line}

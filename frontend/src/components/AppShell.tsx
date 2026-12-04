@@ -180,7 +180,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 href={href}
                 aria-current={isActive(href) ? "page" : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[13px] font-semibold ${
+                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-sm font-semibold ${
                   isActive(href) ? "text-brand" : "text-taupe"
                 }`}
               >

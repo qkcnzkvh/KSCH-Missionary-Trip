@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Message } from "@/components/ui";
+import { Button, Message } from "@/components/ui";
 import { api, upload } from "@/lib/api";
 import { ACCEPT, MAX_PHOTO_MB } from "@/lib/education";
 import { CUTS_PER_UPLOAD, cutUrl, MAX_CUTS, type MinistryCut, type MinistryDetail } from "@/lib/ministries";
@@ -77,34 +77,17 @@ export default function CutsEditor({
           {cuts.map((c, i) => (
             <li key={c.id} className="flex items-center gap-3 rounded-2xl bg-white p-2 shadow-card">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={cutUrl(c.id)} alt={`컷 ${i + 1}`} className="h-16 w-20 shrink-0 rounded-lg bg-cream object-contain" />
+              <img src={cutUrl(c.id)} alt={`컷 ${i + 1}`} width={c.width} height={c.height} className="h-16 w-20 shrink-0 rounded-lg bg-cream object-contain" />
               <span className="min-w-0 flex-1 text-sm font-bold">컷 {i + 1}</span>
-              <button
-                type="button"
-                disabled={busy || i === 0}
-                onClick={() => move(i, -1)}
-                aria-label={`컷 ${i + 1} 위로`}
-                className="min-h-11 min-w-11 rounded-full bg-cream text-base font-bold disabled:opacity-30"
-              >
+              <Button type="button" variant="soft" compact disabled={busy || i === 0} onClick={() => move(i, -1)} aria-label={`컷 ${i + 1} 위로`}>
                 ↑
-              </button>
-              <button
-                type="button"
-                disabled={busy || i === cuts.length - 1}
-                onClick={() => move(i, 1)}
-                aria-label={`컷 ${i + 1} 아래로`}
-                className="min-h-11 min-w-11 rounded-full bg-cream text-base font-bold disabled:opacity-30"
-              >
+              </Button>
+              <Button type="button" variant="soft" compact disabled={busy || i === cuts.length - 1} onClick={() => move(i, 1)} aria-label={`컷 ${i + 1} 아래로`}>
                 ↓
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => remove(c, i)}
-                className="min-h-11 rounded-full bg-rose/10 px-3 text-sm font-bold text-rose disabled:opacity-30"
-              >
+              </Button>
+              <Button type="button" variant="danger" compact disabled={busy} onClick={() => remove(c, i)}>
                 삭제
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

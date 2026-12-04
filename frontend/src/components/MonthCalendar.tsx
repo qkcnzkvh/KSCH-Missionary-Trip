@@ -91,7 +91,7 @@ export default function MonthCalendar({
               }`}
             >
               {day}
-              <span aria-hidden="true" className={`text-[13px] font-bold leading-4 ${marked ? (isSelected ? "text-white" : "text-brand") : "text-transparent"}`}>
+              <span aria-hidden="true" className={`text-sm font-bold leading-4 ${marked ? (isSelected ? "text-white" : "text-brand") : "text-transparent"}`}>
                 모임
               </span>
             </button>

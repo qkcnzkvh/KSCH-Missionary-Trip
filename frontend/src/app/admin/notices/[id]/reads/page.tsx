@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge, Card, Chip, LoadingText, Message } from "@/components/ui";
 import { api } from "@/lib/api";
-import { useQueryState } from "@/lib/hooks";
+import { usePageTitle, useQueryState } from "@/lib/hooks";
 import { formatDateTime, formatPhone } from "@/lib/format";
 import type { NoticeDetail, NoticeReads } from "@/lib/notices";
 
@@ -17,6 +17,7 @@ const TABS = [
 ] as const;
 
 export default function NoticeReadsPage() {
+  usePageTitle("읽은 사람");
   const { id } = useParams<{ id: string }>();
   const [notice, setNotice] = useState<NoticeDetail | null>(null);
   const [reads, setReads] = useState<NoticeReads | null>(null);

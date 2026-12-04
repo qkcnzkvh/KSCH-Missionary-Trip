@@ -6,8 +6,10 @@ import { CheckIcon } from "@/components/Icons";
 import { Button, Card, Field, Message } from "@/components/ui";
 import { post } from "@/lib/api";
 import { formatPhone } from "@/lib/format";
+import { usePageTitle } from "@/lib/hooks";
 
 export default function SignupPage() {
+  usePageTitle("가입");
   const [form, setForm] = useState({ name: "", phone: "", password: "", confirm: "" });
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -52,7 +54,7 @@ export default function SignupPage() {
 
   return (
     <div>
-      <h1 className="mt-6 text-[28px] font-bold leading-tight">
+      <h1 className="mt-6 text-display font-bold leading-tight">
         선교팀에
         <br />
         함께해요

@@ -49,7 +49,7 @@ export default function MinistryDetailPage() {
 
   return (
     <div>
-      <h1 className="pt-2 text-[24px] font-bold leading-snug break-words">{item.title}</h1>
+      <h1 className="pt-2 text-heading font-bold leading-snug break-words">{item.title}</h1>
       <p className="mt-2 text-base text-taupe break-words">{item.summary}</p>
 
       {/* 스토리보드가 있는 사역은 설명보다 먼저 스토리보드를 보여 줍니다. */}

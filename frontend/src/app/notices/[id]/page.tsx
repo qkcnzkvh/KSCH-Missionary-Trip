@@ -72,13 +72,13 @@ export default function NoticeDetailPage() {
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {notice.is_pinned && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-rose/10 px-2.5 py-1 text-[13px] font-bold text-rose">
+          <span className="inline-flex items-center gap-1 rounded-full bg-rose/10 px-2.5 py-1 text-sm font-bold text-rose">
             <PinIcon className="h-4 w-4" />
             고정
           </span>
         )}
       </div>
-      <h1 className="mt-2 text-[24px] font-bold leading-snug break-words">{notice.title}</h1>
+      <h1 className="mt-2 text-heading font-bold leading-snug break-words">{notice.title}</h1>
       <div className="mt-2 text-sm text-taupe">
         {notice.author_name ?? "관리자"} · {formatDateTime(notice.created_at)}
         {edited && " (수정됨)"}

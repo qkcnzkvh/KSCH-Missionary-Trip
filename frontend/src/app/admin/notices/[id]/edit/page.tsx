@@ -6,8 +6,10 @@ import NoticeForm from "@/components/NoticeForm";
 import { Message } from "@/components/ui";
 import { api, patch } from "@/lib/api";
 import type { NoticeDetail } from "@/lib/notices";
+import { usePageTitle } from "@/lib/hooks";
 
 export default function EditNoticePage() {
+  usePageTitle("공지 수정");
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [notice, setNotice] = useState<NoticeDetail | null>(null);

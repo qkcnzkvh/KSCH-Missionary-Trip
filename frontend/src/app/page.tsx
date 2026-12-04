@@ -52,7 +52,7 @@ export default function HomePage() {
           <Card tone="brand">
             <div className="flex items-center justify-between">
               <span className="text-sm font-semibold">다음 모임</span>
-              {d && <span className="rounded-full bg-white px-2.5 py-1 text-[13px] font-bold text-brand">{d}</span>}
+              {d && <span className="rounded-full bg-white px-2.5 py-1 text-sm font-bold text-brand">{d}</span>}
             </div>
             <div className="mt-2 text-xl font-bold">{next.title}</div>
             <div className="mt-2 flex items-center gap-2 text-sm">

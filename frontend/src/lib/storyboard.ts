@@ -16,6 +16,8 @@ export type Scene = {
   part?: string; // 같은 제목이 여러 장면으로 나뉠 때의 표시 (예: 1/2)
   image: string; // 컷 이미지 (public/storyboard)
   alt: string; // 그림 설명 (스크린리더용)
+  width?: number; // 그림 크기(있으면 로딩 중 화면이 밀리지 않음)
+  height?: number;
   blocks: Block[];
 };
 
@@ -28,8 +30,22 @@ export type Storyboard = {
   scenes: Scene[];
 };
 
-const CROWN: Storyboard = { name: "왕관 만들기", showSay: false, imageOnly: true, scenes: SCENES_A };
-const LOOK: Storyboard = { name: "하나님의 시선", showSay: true, imageOnly: true, scenes: SCENES_B };
+// 코드에 들어 있는 컷 이미지 크기 (public/storyboard)
+const SIZES: Record<string, [number, number]> = {
+  "/storyboard/cut-1.webp": [454, 376], "/storyboard/cut-2.webp": [452, 376], "/storyboard/cut-3.webp": [446, 376],
+  "/storyboard/cut-4.webp": [454, 376], "/storyboard/cut-5.webp": [452, 376], "/storyboard/cut-6.webp": [446, 376],
+  "/storyboard/b/cut-1.webp": [415, 300], "/storyboard/b/cut-2.webp": [416, 300], "/storyboard/b/cut-3.webp": [415, 228],
+  "/storyboard/b/cut-4.webp": [416, 228], "/storyboard/b/cut-5.webp": [415, 224], "/storyboard/b/cut-6.webp": [416, 224],
+  "/storyboard/b/cut-7.webp": [415, 480], "/storyboard/b/cut-8.webp": [416, 195], "/storyboard/b/cut-9.webp": [416, 277],
+};
+const sized = (scenes: Scene[]): Scene[] =>
+  scenes.map((sc) => {
+    const z = SIZES[sc.image];
+    return z ? { ...sc, width: z[0], height: z[1] } : sc;
+  });
+
+const CROWN: Storyboard = { name: "왕관 만들기", showSay: false, imageOnly: true, scenes: sized(SCENES_A) };
+const LOOK: Storyboard = { name: "하나님의 시선", showSay: true, imageOnly: true, scenes: sized(SCENES_B) };
 
 // 사역 제목으로 알맞은 스토리보드를 찾습니다. 제목에 "어린이" 뒤로 B 가 들어가면(예: 어린이사역 B, 어린이 사역 - B) B, 그 밖에 '어린이' 가 들어가면 A.
 export function findStoryboard(ministryTitle: string): Storyboard | null {
@@ -60,7 +76,7 @@ export function boardForMinistry(m: Pick<MinistryDetail, "title" | "cuts" | "scr
       name: m.title,
       showSay: false,
       imageOnly: true,
-      scenes: m.cuts.map((c, i) => ({ image: cutUrl(c.id), alt: `${m.title} 컷 ${i + 1}`, title: `컷 ${i + 1}`, blocks: [] })),
+      scenes: m.cuts.map((c, i) => ({ image: cutUrl(c.id), alt: `${m.title} 컷 ${i + 1}`, width: c.width, height: c.height, title: `컷 ${i + 1}`, blocks: [] })),
     };
     return { board, registered: true, hasScript: !!m.script };
   }

@@ -60,7 +60,7 @@ export default function MeetingDetailPage() {
       </Link>
 
       <div className="mt-2 flex items-center gap-2">{d && <Badge tone={d === "오늘" ? "rose" : "brand"}>{d}</Badge>}</div>
-      <h1 className="mt-2 text-[24px] font-bold leading-snug break-words">{meeting.title}</h1>
+      <h1 className="mt-2 text-heading font-bold leading-snug break-words">{meeting.title}</h1>
 
       <Card className="mt-5 space-y-3">
         <div className="flex items-center gap-3">

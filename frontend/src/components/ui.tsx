@@ -49,7 +49,7 @@ export function Badge({ children, tone = "brand" }: { children: React.ReactNode;
     muted: "bg-sand/30 text-taupe",
   };
   return (
-    <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-bold ${tones[tone]}`}>
+    <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-sm font-bold ${tones[tone]}`}>
       {children}
     </span>
   );
@@ -164,10 +164,12 @@ export function Button({
   children,
   variant = "primary",
   busy = false,
+  compact = false,
   ...props
 }: {
   variant?: "primary" | "ghost" | "soft" | "danger";
   busy?: boolean;
+  compact?: boolean; // 목록 줄 안에 넣는 작은 버튼 (터치 영역 44px 유지)
 } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const styles = {
     primary: "bg-brand text-white active:bg-brand-dark",
@@ -181,7 +183,9 @@ export function Button({
       {...props}
       disabled={props.disabled || busy}
       aria-busy={busy || undefined}
-      className={`flex min-h-[52px] w-full items-center justify-center rounded-full text-base font-bold disabled:opacity-60 ${styles[variant]}`}
+      className={`flex items-center justify-center rounded-full font-bold disabled:opacity-60 ${
+        compact ? "min-h-11 min-w-11 shrink-0 px-3 text-sm" : "min-h-[52px] w-full text-base"
+      } ${styles[variant]}`}
     >
       {busy && <Spinner />}
       {children}

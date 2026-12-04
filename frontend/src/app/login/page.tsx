@@ -6,11 +6,13 @@ import { Button, Card, Field, Message } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatPhone } from "@/lib/format";
+import { usePageTitle } from "@/lib/hooks";
 
 type Cred = { phone: string; password: string };
 type Demo = { member: Cred | null; admin: Cred | null };
 
 export default function LoginPage() {
+  usePageTitle("로그인");
   const { login } = useAuth();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -37,7 +39,7 @@ export default function LoginPage() {
   return (
     <div>
       <div className="mt-10 text-sm font-semibold text-taupe">선교팀 통합 관리</div>
-      <h1 className="mt-1 text-[28px] font-bold leading-tight">
+      <h1 className="mt-1 text-display font-bold leading-tight">
         다시 만나서
         <br />
         반가워요

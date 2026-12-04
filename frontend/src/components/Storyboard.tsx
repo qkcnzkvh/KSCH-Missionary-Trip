@@ -15,7 +15,7 @@ function ScenePage({ scene, index, total, showSay, imageOnly }: { scene: Scene; 
     // 컷 이미지만: 바탕(회색빛 흰색)은 multiply 로 앱 배경색(cream)과 맞춥니다.
     return (
       <div className="overflow-hidden rounded-card bg-cream shadow-card">
-        <img src={scene.image} alt={scene.alt} className="block h-auto w-full mix-blend-multiply" decoding="async" loading={index === 0 ? "eager" : "lazy"} />
+        <img src={scene.image} alt={scene.alt} width={scene.width} height={scene.height} className="block h-auto w-full mix-blend-multiply" decoding="async" loading={index === 0 ? "eager" : "lazy"} />
       </div>
     );
   }
@@ -25,11 +25,11 @@ function ScenePage({ scene, index, total, showSay, imageOnly }: { scene: Scene; 
   return (
     <div className="rounded-card bg-white p-3 shadow-card">
       <div className="mx-1 mb-2 flex items-baseline justify-between gap-2">
-        <div className="text-[13px] font-bold leading-snug text-brand">
+        <div className="text-sm font-bold leading-snug text-brand">
           {scene.title}
           {scene.part && <span className="ml-1 text-taupe">({scene.part})</span>}
         </div>
-        <div className="shrink-0 text-[13px] text-taupe">
+        <div className="shrink-0 text-sm text-taupe">
           장면 {index + 1}/{total}
         </div>
       </div>
@@ -37,7 +37,7 @@ function ScenePage({ scene, index, total, showSay, imageOnly }: { scene: Scene; 
       {/* 컷 이미지보다 먼저 보여야 하는 지문 (예: 앞 순서 활동 끝) */}
       {tops.map((b, i) =>
         b.k === "act" ? (
-          <p key={i} className="mx-1 mb-2 whitespace-pre-line break-keep rounded-xl bg-cream px-3 py-2 text-[15px] leading-relaxed text-taupe">
+          <p key={i} className="mx-1 mb-2 whitespace-pre-line break-keep rounded-xl bg-cream px-3 py-2 text-note leading-relaxed text-taupe">
             {b.t}
           </p>
         ) : null,
@@ -45,7 +45,7 @@ function ScenePage({ scene, index, total, showSay, imageOnly }: { scene: Scene; 
 
       <div className="overflow-hidden rounded-md bg-cream">
         {/* 이미지 바탕(회색빛 흰색)을 multiply 로 섞어 앱 배경색(cream)과 맞춥니다. 검은 선·노란 왕관·검은 커튼은 그대로 보입니다. */}
-        <img src={scene.image} alt={scene.alt} className="block h-auto w-full mix-blend-multiply" decoding="async" loading={index === 0 ? "eager" : "lazy"} />
+        <img src={scene.image} alt={scene.alt} width={scene.width} height={scene.height} className="block h-auto w-full mix-blend-multiply" decoding="async" loading={index === 0 ? "eager" : "lazy"} />
       </div>
 
       {/* 대사: 말풍선 없이 글씨만 */}
@@ -54,8 +54,8 @@ function ScenePage({ scene, index, total, showSay, imageOnly }: { scene: Scene; 
           {says.map((b, i) =>
             b.k === "say" ? (
               <div key={i}>
-                {b.who && <div className="mb-0.5 text-[13px] font-bold text-brand">{b.who}</div>}
-                <p className="whitespace-pre-line break-keep text-[19px] font-semibold leading-8">{b.t}</p>
+                {b.who && <div className="mb-0.5 text-sm font-bold text-brand">{b.who}</div>}
+                <p className="whitespace-pre-line break-keep text-lead font-semibold leading-8">{b.t}</p>
               </div>
             ) : null,
           )}
@@ -64,7 +64,7 @@ function ScenePage({ scene, index, total, showSay, imageOnly }: { scene: Scene; 
 
       {/* 행동 지문·팀원 역할: 이미지 아래 별도 설명 영역 */}
       {notes.length > 0 && (
-        <div className="mt-3 space-y-2 rounded-xl bg-cream p-3 text-[15px] leading-relaxed text-taupe">
+        <div className="mt-3 space-y-2 rounded-xl bg-cream p-3 text-note leading-relaxed text-taupe">
           {notes.map((b, i) =>
             b.k === "act" ? (
               <p key={i} className="whitespace-pre-line break-keep">
@@ -72,7 +72,7 @@ function ScenePage({ scene, index, total, showSay, imageOnly }: { scene: Scene; 
               </p>
             ) : b.k === "role" ? (
               <div key={i}>
-                <div className="text-[13px] font-bold text-brand">[팀원 역할]</div>
+                <div className="text-sm font-bold text-brand">[팀원 역할]</div>
                 {b.t.map((line, j) => (
                   <p key={j} className="break-keep">
                     {line}
