@@ -96,3 +96,32 @@ def test_endpoint_access_control(monkeypatch, make_member):
     monkeypatch.setattr(notion_sync, "fetch_upcoming", lambda *a, **k: [_page(2, (n, "여행"))])
     r = c.post(f"{API}/notion/sync", headers={"X-Sync-Key": "k" * 40})  # 올바른 키는 통과
     assert r.status_code == 200 and r.json()["created"] == 1
+
+
+def test_new_notion_reasons_notify_admin_until_seen(admin, make_member):
+    """동기화가 만들거나 고친 사유는 관리자에게 '새 알림'으로 보이고, 본 뒤에는 꺼진다."""
+    m = make_member(_name())
+    n = store.users.get(m.user_id).name
+    base = admin.get(f"{API}/admin/absences/notion-new-count").json()["count"]
+
+    notion_sync.sync_upcoming([_page(6, (n, "시험"))], today=today(), aliases={})
+    assert admin.get(f"{API}/admin/absences/notion-new-count").json()["count"] == base + 1
+    row = next(a for a in admin.get(f"{API}/admin/absences").json() if a["user_id"] == m.user_id)
+    assert row["from_notion"] is True and row["notion_new"] is True
+
+    # 본 것으로 표시하면 알림이 꺼짐
+    assert admin.post(f"{API}/admin/absences/notion-seen", json={"ids": [row["id"]]}).json()["cleared"] == 1
+    assert admin.get(f"{API}/admin/absences/notion-new-count").json()["count"] == base
+    # 변화 없는 재실행은 알림을 다시 켜지 않음
+    notion_sync.sync_upcoming([_page(6, (n, "시험"))], today=today(), aliases={})
+    assert admin.get(f"{API}/admin/absences/notion-new-count").json()["count"] == base
+    # Notion 에서 고치면 다시 알림
+    notion_sync.sync_upcoming([_page(6, (n, "시험 연기"))], today=today(), aliases={})
+    assert admin.get(f"{API}/admin/absences/notion-new-count").json()["count"] == base + 1
+
+
+def test_notion_notification_endpoints_need_staff(make_member):
+    m = make_member(_name())
+    assert m.get(f"{API}/admin/absences/notion-new-count").status_code == 403
+    assert m.post(f"{API}/admin/absences/notion-seen", json={"ids": [1]}).status_code == 403
+    assert new_client().get(f"{API}/admin/absences/notion-new-count").status_code == 401

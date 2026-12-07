@@ -9,7 +9,7 @@ from app.core.deps import can_view_phone, get_current_user, require_staff
 from app.db import store
 from app.db.users import User
 from app.routers.meetings import invalidate_summary
-from app.schemas.absence import AbsenceCreate, AbsenceOut, AdminAbsenceOut, PendingCount
+from app.schemas.absence import AbsenceCreate, AbsenceOut, AdminAbsenceOut, NotionNewCount, NotionSeenIn, PendingCount
 
 # 제출·내 내역·취소: 로그인한 팀원(본인 것만) / 전체 조회·확인: 관리자
 router = APIRouter(prefix="/absences", tags=["absences"])
@@ -44,7 +44,14 @@ def _admin_outs(items: list, viewer: User) -> list[AdminAbsenceOut]:
         u = owners.get(a.user_id)
         phone = u.phone if u and can_view_phone(viewer) else None
         outs.append(
-            AdminAbsenceOut(**_out(a, titles).model_dump(), user_id=a.user_id, user_name=u.name if u else "(탈퇴)", user_phone=phone)
+            AdminAbsenceOut(
+                **_out(a, titles).model_dump(),
+                user_id=a.user_id,
+                user_name=u.name if u else "(탈퇴)",
+                user_phone=phone,
+                from_notion=getattr(a, "source", None) == "notion",
+                notion_new=bool(getattr(a, "notion_unseen", False)),
+            )
         )
     return outs
 
@@ -103,6 +110,23 @@ def cancel_absence(absence_id: int, user: User = Depends(get_current_user)):
 @admin_router.get("/pending-count", response_model=PendingCount)
 def pending_count():
     return PendingCount(count=store.absences.count(("status", "==", "submitted")))
+
+
+@admin_router.get("/notion-new-count", response_model=NotionNewCount)
+def notion_new_count():
+    """Notion 동기화가 새로 만들었거나 고쳤고 아직 관리자가 보지 않은 불참 사유 수 (내 정보 화면의 알림 표시용)."""
+    return NotionNewCount(count=store.absences.count(("notion_unseen", "==", True)))
+
+
+@admin_router.post("/notion-seen")
+def notion_seen(data: NotionSeenIn):
+    """관리자가 화면에서 본 사유의 '새 알림' 표시를 끕니다."""
+    n = 0
+    for a in store.absences.get_many(data.ids).values():
+        if getattr(a, "notion_unseen", False):
+            store.absences.update(a.id, notion_unseen=False)
+            n += 1
+    return {"cleared": n}
 
 
 @admin_router.get("", response_model=list[AdminAbsenceOut])

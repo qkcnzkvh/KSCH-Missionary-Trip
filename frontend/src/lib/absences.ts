@@ -15,6 +15,8 @@ export type AdminAbsence = Absence & {
   user_id: number;
   user_name: string;
   user_phone: string | null;
+  from_notion: boolean; // Notion 동기화가 만든 사유
+  notion_new: boolean; // 동기화가 새로 만들었거나 고쳤고 아직 관리자가 보지 않음
 };
 
 // 상태는 색과 함께 항상 글자로도 표시합니다.

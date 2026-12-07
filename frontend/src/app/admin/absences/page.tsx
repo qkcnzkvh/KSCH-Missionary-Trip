@@ -21,6 +21,9 @@ export default function AdminAbsencesPage() {
   const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "";
   const [items, setItems] = useState<AdminAbsence[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 이번에 열었을 때 새로 들어온 Notion 사유: 보고 있는 동안은 표시를 유지하고, 서버에는 '봤다'고 알립니다 (내 정보의 알림이 꺼짐).
+  const [newIds, setNewIds] = useState<Set<number>>(new Set());
+  const seenSent = useRef<Set<number>>(new Set());
 
   // 필터를 바꾸면 이전 요청의 응답이 늦게 도착해 덮어쓸 수 있으므로, 가장 최근 요청의 결과만 반영합니다.
   const latest = useRef(0);
@@ -31,6 +34,13 @@ export default function AdminAbsencesPage() {
       if (mine !== latest.current) return;
       setItems(data);
       setError(null);
+      const fresh = data.filter((a) => a.notion_new).map((a) => a.id);
+      if (fresh.length > 0) {
+        setNewIds((prev) => new Set([...prev, ...fresh]));
+        const todo = fresh.filter((id) => !seenSent.current.has(id));
+        todo.forEach((id) => seenSent.current.add(id));
+        if (todo.length > 0) post("/admin/absences/notion-seen", { ids: todo }).catch(() => todo.forEach((id) => seenSent.current.delete(id)));
+      }
     } catch (e) {
       if (mine !== latest.current) return;
       setError(e instanceof Error ? e.message : "불러오지 못했습니다.");
@@ -115,6 +125,12 @@ export default function AdminAbsencesPage() {
         </div>
       )}
 
+      {newIds.size > 0 && (
+        <div className="mt-4">
+          <Message tone="success">Notion에서 새로 들어오거나 고쳐진 불참 사유가 {newIds.size}건 있습니다. 표시된 카드를 확인해 주세요.</Message>
+        </div>
+      )}
+
       {items === null && !error && <LoadingText />}
       {items && items.length === 0 && (
         <Card className="mt-4 py-10 text-center text-sm text-taupe">
@@ -146,7 +162,11 @@ export default function AdminAbsencesPage() {
                         <div className="truncate text-base font-bold">{a.user_name}</div>
                         <div className="text-sm text-taupe">{a.user_phone ? formatPhone(a.user_phone) : ""}</div>
                       </div>
-                      <Badge tone={a.status === "confirmed" ? "brand" : "rose"}>{ABSENCE_LABEL[a.status]}</Badge>
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        {newIds.has(a.id) && <Badge tone="brand">새 알림</Badge>}
+                        {a.from_notion && <Badge tone="muted">Notion</Badge>}
+                        <Badge tone={a.status === "confirmed" ? "brand" : "rose"}>{ABSENCE_LABEL[a.status]}</Badge>
+                      </span>
                     </div>
         
                     <p className="mt-3 max-w-[65ch] whitespace-pre-wrap break-words text-base leading-relaxed">{a.reason}</p>

@@ -14,6 +14,7 @@ export default function MePage() {
   usePageTitle("내 정보");
   const { user, setUser, logout } = useAuth();
   const [pending, setPending] = useState(0); // 관리자: 확인 대기 중인 불참 수
+  const [notionNew, setNotionNew] = useState(0); // 관리자: Notion 동기화가 새로 만들거나 고친 사유 수
   const isAdmin = isStaff(user);
 
   useEffect(() => {
@@ -21,6 +22,9 @@ export default function MePage() {
     api<{ count: number }>("/admin/absences/pending-count")
       .then((r) => setPending(r.count))
       .catch(() => setPending(0));
+    api<{ count: number }>("/admin/absences/notion-new-count")
+      .then((r) => setNotionNew(r.count))
+      .catch(() => setNotionNew(0));
   }, [isAdmin]);
 
   if (!user) return null;
@@ -54,7 +58,14 @@ export default function MePage() {
                 key={i.href}
                 title={i.label}
                 href={i.href}
-                right={i.href === "/admin/absences" && pending > 0 ? <Badge tone="rose">대기 {pending}건</Badge> : undefined}
+                right={
+                  i.href === "/admin/absences" && (pending > 0 || notionNew > 0) ? (
+                    <span className="flex items-center gap-1.5">
+                      {notionNew > 0 && <Badge tone="brand">Notion 새 사유 {notionNew}건</Badge>}
+                      {pending > 0 && <Badge tone="rose">대기 {pending}건</Badge>}
+                    </span>
+                  ) : undefined
+                }
               />
             ))}
           </Card>

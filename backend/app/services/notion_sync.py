@@ -154,7 +154,7 @@ def sync_upcoming(pages: list[dict], *, today: dt.date, aliases: dict[str, str],
                 else:
                     rep["updated"] += 1
                     if not dry_run:
-                        store.absences.update(a.id, reason=reason)
+                        store.absences.update(a.id, reason=reason, notion_unseen=True, notion_changed_at=store.now())
                 continue
             rep["created"] += 1
             if dry_run:
@@ -174,6 +174,8 @@ def sync_upcoming(pages: list[dict], *, today: dt.date, aliases: dict[str, str],
                 confirmed_at=None,
                 created_at=store.now(),
                 source="notion",
+                notion_unseen=True,  # 관리자가 불참 확인 화면에서 볼 때까지 '새 알림'
+                notion_changed_at=store.now(),
             )
     if not dry_run and (rep["created"] or rep["updated"]):
         invalidate_summary()
