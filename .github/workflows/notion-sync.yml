@@ -1,0 +1,32 @@
+name: Notion 결석 사유 동기화
+
+# 하루 7번(한국 시간 09, 12, 14, 16, 18, 21, 23시) 서버의 동기화 주소를 호출합니다.
+# cron 은 UTC 기준이라 한국 시간에서 9시간을 뺀 값입니다. GitHub 은 정각을 보장하지 않아 몇 분 이상 늦을 수 있습니다.
+# 저장소 Settings > Secrets and variables > Actions 에 NOTION_SYNC_KEY 를 넣어야 합니다 (코드에는 키가 없습니다).
+on:
+  schedule:
+    - cron: "0 0,3,5,7,9,12,14 * * *"
+  workflow_dispatch: {}  # Actions 탭에서 수동으로 실행해 볼 수 있음
+
+concurrency:
+  group: notion-sync
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 동기화 호출
+        env:
+          SYNC_KEY: ${{ secrets.NOTION_SYNC_KEY }}
+        run: |
+          if [ -z "$SYNC_KEY" ]; then echo "NOTION_SYNC_KEY 시크릿이 없습니다."; exit 1; fi
+          # 서버가 자고 있으면 깨어나는 데 최대 1분쯤 걸리므로 넉넉히 기다리고, 일시적 오류는 다시 시도합니다 (동기화는 여러 번 해도 안전합니다).
+          curl --silent --show-error --fail-with-body \
+            --max-time 120 --retry 2 --retry-delay 30 --retry-all-errors \
+            -X POST "https://ksch-missionary-trip-1.onrender.com/api/v1/notion/sync" \
+            -H "X-Sync-Key: ${SYNC_KEY}"
+          echo
