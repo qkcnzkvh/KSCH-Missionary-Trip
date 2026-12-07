@@ -18,9 +18,11 @@ def run_sync(x_sync_key: str = Header(default="")):
     NOTION_SYNC_KEY 를 알고 있는 쪽만 호출할 수 있습니다 (설정하지 않으면 이 기능은 꺼져 있음)."""
     if not (settings.notion_sync_key and settings.notion_token and settings.notion_database_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
-    if ratelimit.is_locked(_LOCK_KEY):
-        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "잠시 후 다시 시도해 주세요.")
+    # 올바른 키는 잠금과 상관없이 통과시킵니다 (틀린 키를 계속 보내 정상 스케줄러를 막는 일을 방지).
+    # 잠금은 틀린 키로 추측하는 시도만 늦춥니다.
     if not secrets.compare_digest(x_sync_key.encode(), settings.notion_sync_key.encode()):
+        if ratelimit.is_locked(_LOCK_KEY):
+            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "잠시 후 다시 시도해 주세요.")
         ratelimit.record_failure(_LOCK_KEY)
         raise HTTPException(status.HTTP_403_FORBIDDEN, "허용되지 않은 요청입니다.")
 

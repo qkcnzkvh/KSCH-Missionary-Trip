@@ -82,8 +82,12 @@ def test_endpoint_access_control(monkeypatch, make_member):
     assert c.post(f"{API}/notion/sync", headers={"X-Sync-Key": "wrong"}).status_code == 403
     assert c.post(f"{API}/notion/sync").status_code == 403
 
+    for _ in range(8):  # 틀린 키를 계속 보내 잠금 상태로 만들어도
+        c.post(f"{API}/notion/sync", headers={"X-Sync-Key": "wrong"})
+    assert c.post(f"{API}/notion/sync", headers={"X-Sync-Key": "wrong"}).status_code == 429
+
     m = make_member(_name())
     n = store.users.get(m.user_id).name
     monkeypatch.setattr(notion_sync, "fetch_upcoming", lambda *a, **k: [_page(2, (n, "여행"))])
-    r = c.post(f"{API}/notion/sync", headers={"X-Sync-Key": "k" * 40})
+    r = c.post(f"{API}/notion/sync", headers={"X-Sync-Key": "k" * 40})  # 올바른 키는 통과
     assert r.status_code == 200 and r.json()["created"] == 1
