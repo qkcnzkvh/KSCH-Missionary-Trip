@@ -305,20 +305,23 @@ def invalidate_summary() -> None:
 
 
 def _summary() -> tuple[int, dict[int, dict[str, int]], set[int]]:
-    """(오늘 이전에 열린 모임 수, 회원별 상태 횟수, 집계 대상 모임 id). 오늘 모임은 아직 끝나지 않았으니 집계에서 뺍니다. 모든 출석·불참 문서를 읽으므로 잠깐 기억해 둡니다
+    """(집계 대상 모임 수, 회원별 상태 횟수, 집계 대상 모임 id). 집계 대상 = 오늘 이전에 열린 모임 + 출석 체크를 저장한 오늘 모임
+    (체크 전의 오늘 모임은 모두가 결석으로 보이지 않도록 뺍니다). 모든 출석·불참 문서를 읽으므로 잠깐 기억해 둡니다
     (Firestore 무료 한도: 하루 읽기 5만 건). 출석을 저장하거나 모임을 지우면 바로 비웁니다.
     결석 = 출석 체크 결석(기록) + (기록이 없는 팀원 = 미기록). 즉 집계 대상 모임마다 출석+지각+결석 = 모임 수가 되어
-    미기록이 남지 않고, 출석률 = (출석+지각) / 오늘 이전의 전체 모임입니다."""
+    미기록이 남지 않고, 출석률 = (출석 횟수 / 집계 대상 전체 모임) × 100 입니다 (지각은 출석 횟수에 넣지 않음)."""
     global _summary_cache
     now = time.monotonic()
     if _summary_cache and now - _summary_cache[0] < _SUMMARY_TTL:
         return _summary_cache[1], _summary_cache[2], _summary_cache[3]
     t = today()
-    past = store.meetings.where(("date", "<", t))
+    attendances = store.attendances.where()
+    has_record = {a.meeting_id for a in attendances}
+    past = [m for m in store.meetings.where(("date", "<=", t)) if m.date < t or m.id in has_record]  # 체크 저장한 오늘 모임 포함
     past_ids = {m.id for m in past}
     counts: dict[int, dict[str, int]] = {}
     recorded = set()
-    for a in store.attendances.where():
+    for a in attendances:
         if a.meeting_id in past_ids:
             counts.setdefault(a.user_id, {})[a.status] = counts.get(a.user_id, {}).get(a.status, 0) + 1
             recorded.add((a.user_id, a.meeting_id))
@@ -331,7 +334,7 @@ def _summary() -> tuple[int, dict[int, dict[str, int]], set[int]]:
         marked_absent.add((uid, mid))
         counts.setdefault(uid, {})["absent"] = counts.get(uid, {}).get("absent", 0) + 1
 
-    for a in store.absences.where(("absence_date", "<", t)):  # 불참 사유를 낸 날
+    for a in store.absences.where(("absence_date", "<=", t)):  # 불참 사유를 낸 날
         for m in past:
             if m.date == a.absence_date:
                 add_absent(a.user_id, m.id)
@@ -375,14 +378,14 @@ admin_router.add_api_route("/summary", attendance_summary, methods=["GET"], resp
 @attendance_router.get("/summary/{user_id}/absences", response_model=list[AbsenceDay])
 def member_absences(user_id: int, viewer: User = Depends(get_current_user)):
     """출석 현황에서 결석 횟수를 눌렀을 때: 그 팀원이 언제(어느 모임) 결석했는지와 사유. 최근 날짜가 위.
-    결석 횟수 집계와 같은 기준입니다 (오늘 이전 모임 중 출석 체크 결석 + 기록 없음)."""
+    결석 횟수 집계와 같은 기준입니다 (집계 대상 모임 중 출석 체크 결석 + 기록 없음)."""
     if user_id not in {u.id for u in _book_members()}:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "팀원을 찾을 수 없습니다.")
     t = today()
-    past = {m.id: m for m in store.meetings.where(("date", "<", t))}
-    records = {a.meeting_id: a for a in store.attendances.where(("user_id", "==", user_id)) if a.meeting_id in past}
-    submitted = {a.absence_date: a.reason for a in store.absences.where(("user_id", "==", user_id)) if a.absence_date < t}
     _, _, checked = _summary()
+    past = {mid: m for mid, m in store.meetings.get_many(list(checked)).items()}
+    records = {a.meeting_id: a for a in store.attendances.where(("user_id", "==", user_id)) if a.meeting_id in past}
+    submitted = {a.absence_date: a.reason for a in store.absences.where(("user_id", "==", user_id)) if a.absence_date <= t}
     out = []
     for m in past.values():
         status_, reason = _cell(records.get(m.id), submitted.get(m.date), m.id in checked)

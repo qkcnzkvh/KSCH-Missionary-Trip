@@ -52,9 +52,9 @@ export const STATUS_TONE: Record<AttendanceStatus, Tone> = {
 
 export const STATUSES: AttendanceStatus[] = ["present", "late", "absent"];
 
-// 출석률: 출석 + 지각을 '참석'으로 계산
-export function attendanceRate(present: number, late: number, total: number): number {
-  return total > 0 ? Math.round(((present + late) / total) * 100) : 0;
+// 출석률 = (출석 횟수 ÷ 전체 횟수) × 100. 지각은 출석 횟수에 넣지 않습니다.
+export function attendanceRate(present: number, total: number): number {
+  return total > 0 ? Math.round((present / total) * 100) : 0;
 }
 
 // 출석 현황에서 결석을 눌렀을 때 보여 주는 결석한 날

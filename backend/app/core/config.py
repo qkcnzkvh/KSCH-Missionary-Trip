@@ -39,6 +39,13 @@ class Settings(BaseSettings):
     demo_admin_password: str = ""
     demo_admin_name: str = "데모 관리자"
 
+    # Notion 결석 사유 자동 동기화 (셋 다 설정해야 켜짐). 값은 .env / Render 환경변수에만 넣고 git 에 올리지 마세요.
+    notion_token: str = ""
+    notion_database_id: str = ""  # 결석 사유 적기 캘린더 데이터베이스
+    notion_sync_key: str = ""  # /api/v1/notion/sync 를 호출할 때 X-Sync-Key 헤더로 보내는 비밀값 (긴 랜덤 문자열)
+    notion_sync_until: str = "2027-01-31"  # 이 날짜까지의 일정만 읽음
+    notion_aliases_json: str = ""  # Notion 표시 이름 → 앱 회원 이름 (예: {"별명": "홍길동"}). 실명이 들어 있어 git 에 올리지 않고 환경변수로 넣음
+
     @model_validator(mode="after")
     def _no_public_secret(self):
         """저장소가 공개라 예시 비밀값('change-me')은 누구나 압니다. 운영(HTTPS)에서 이 값이 남아 있으면 그대로 쓰지 않고

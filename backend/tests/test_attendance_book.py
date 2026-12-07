@@ -93,20 +93,31 @@ def test_unrecorded_in_checked_meeting_counts_as_absent_but_late_does_not(admin,
     assert any(d["title"].endswith("체크됨") and d["reason"] is None for d in days)
 
 
-def test_summary_has_no_unrecorded_and_excludes_today(admin, make_member):
-    """집계 대상은 오늘 이전 모임만이고, 팀원마다 출석+지각+결석 = 모임 수 (미기록이 남지 않음)."""
+def test_summary_counts_today_only_after_attendance_saved(admin, make_member):
+    """집계 대상 = 오늘 이전 모임 + 출석 체크를 저장한 오늘 모임. 체크 전의 오늘 모임은 빼고, 팀원마다 출석+지각+결석 = 모임 수."""
     from app.core.clock import today
+    from app.routers import meetings as mt
     from tests.conftest import API as A
 
     m = make_member()
     s0 = m.get(f"{A}/attendance/summary").json()["total_meetings"]
-    admin.post(f"{A}/meetings", json={"title": f"{TEST_NOTICE_PREFIX} 오늘", "date": today().isoformat(), "start_time": "23:00"})
+    now_meeting = admin.post(
+        f"{A}/meetings", json={"title": f"{TEST_NOTICE_PREFIX} 오늘", "date": today().isoformat(), "start_time": "23:00"}
+    ).json()
     past = admin.post(f"{A}/meetings", json={"title": f"{TEST_NOTICE_PREFIX} 집계", "date": "2000-07-02", "start_time": "10:00"}).json()
     admin.put(f"{A}/meetings/{past['id']}/attendance", json={"records": [{"user_id": m.user_id, "status": "present"}]})
 
-    from app.routers import meetings as mt
     mt.invalidate_summary()
     data = m.get(f"{A}/attendance/summary").json()
-    assert data["total_meetings"] == s0 + 1  # 오늘 모임은 늘리지 않고, 지난 모임만 늘어남
+    assert data["total_meetings"] == s0 + 1  # 체크 전의 오늘 모임은 늘리지 않고, 지난 모임만 늘어남
+    for row in data["members"]:
+        assert row["present"] + row["late"] + row["absent"] == data["total_meetings"]
+
+    # 오늘 모임의 출석 체크를 저장하면 바로 집계에 들어감 (기록 없는 팀원은 결석)
+    admin.put(f"{A}/meetings/{now_meeting['id']}/attendance", json={"records": [{"user_id": m.user_id, "status": "present"}]})
+    data = m.get(f"{A}/attendance/summary").json()
+    assert data["total_meetings"] == s0 + 2
+    mine = next(r for r in data["members"] if r["user_id"] == m.user_id)
+    assert mine["present"] == 2
     for row in data["members"]:
         assert row["present"] + row["late"] + row["absent"] == data["total_meetings"]
