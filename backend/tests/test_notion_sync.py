@@ -76,6 +76,11 @@ def test_endpoint_access_control(monkeypatch, make_member):
     monkeypatch.setattr(settings, "notion_sync_key", "")
     assert c.post(f"{API}/notion/sync").status_code == 404  # 설정 전에는 꺼져 있음
 
+    monkeypatch.setattr(settings, "notion_sync_key", "short")
+    monkeypatch.setattr(settings, "notion_token", "t")
+    monkeypatch.setattr(settings, "notion_database_id", "d")
+    assert c.post(f"{API}/notion/sync", headers={"X-Sync-Key": "short"}).status_code == 404  # 짧은 키는 기능을 켜지 않음
+
     monkeypatch.setattr(settings, "notion_sync_key", "k" * 40)
     monkeypatch.setattr(settings, "notion_token", "t")
     monkeypatch.setattr(settings, "notion_database_id", "d")

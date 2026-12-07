@@ -10,16 +10,18 @@ from app.services import notion_sync
 
 router = APIRouter(prefix="/notion", tags=["notion"])
 _LOCK_KEY = "notion-sync"
+MIN_KEY_LENGTH = 32
 
 
 @router.post("/sync")
 def run_sync(x_sync_key: str = Header(default="")):
     """Notion 결석 사유를 앞으로 열릴 모임의 불참 사유로 옮깁니다. 외부 스케줄러가 정해진 시각에 호출합니다.
     NOTION_SYNC_KEY 를 알고 있는 쪽만 호출할 수 있습니다 (설정하지 않으면 이 기능은 꺼져 있음)."""
-    if not (settings.notion_sync_key and settings.notion_token and settings.notion_database_id):
+    # 키가 짧으면 인터넷에서 추측될 수 있으니 기능을 켜지 않습니다 (예: openssl rand -hex 32 → 64자).
+    if len(settings.notion_sync_key) < MIN_KEY_LENGTH or not (settings.notion_token and settings.notion_database_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
     # 올바른 키는 잠금과 상관없이 통과시킵니다 (틀린 키를 계속 보내 정상 스케줄러를 막는 일을 방지).
-    # 잠금은 틀린 키로 추측하는 시도만 늦춥니다.
+    # 그 대신 이 잠금은 추측을 막아 주지 못합니다 (응답 차이로 맞고 틀림을 알 수 있음). 추측을 막는 것은 위의 최소 키 길이입니다.
     if not secrets.compare_digest(x_sync_key.encode(), settings.notion_sync_key.encode()):
         if ratelimit.is_locked(_LOCK_KEY):
             raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "잠시 후 다시 시도해 주세요.")
